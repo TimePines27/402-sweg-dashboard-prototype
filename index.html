@@ -1,0 +1,1810 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>402 SWEG Software Metrics</title>
+<style>
+/* ---------------------------------------------------------------- tokens
+   Warm paper surfaces and white cards. The accent is the navy of the 402 SWEG shield, with its gold for fills.
+   Every text colour here is 4.5:1 or better on the surface it sits on; chart marks are 3:1 or better. */
+:root {
+  --bg: #f7f6f3; --surface: #ffffff; --surface-2: #f1efea; --surface-3: #e8e5de;
+  --line: #e2ded5; --line-soft: #ece9e2; --line-strong: #8c8577;
+  --ink: #1f1d1a; --ink-2: #3b3833; --ink-soft: #5f5a53; --ink-faint: #6f695f;
+  --accent: #14297a; --accent-2: #2a43a8; --accent-soft: rgba(20, 41, 122, 0.09);
+  --gold: #8a6410; --gold-2: #d4a72c;
+  --good: #1f6b47; --good-soft: #e3f1ea; --warn: #7a5200; --warn-soft: #fbf0d6; --bad: #a8321f; --bad-soft: #fbe6e1;
+  --lift: 0 1px 2px rgba(40, 32, 20, 0.05), 0 2px 8px rgba(40, 32, 20, 0.05);
+  --pop: 0 2px 4px rgba(40, 32, 20, 0.06), 0 12px 32px rgba(40, 32, 20, 0.12);
+  --radius: 12px;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: ui-serif, Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 140px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.45; }
+a { color: var(--accent-2); }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--surface); padding: 8px 12px; border-radius: 8px; z-index: 50; }
+.skip:focus { left: 8px; }
+
+/* ---------------------------------------------------------------- the bar across the top */
+.top { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.top-in { max-width: 1200px; margin: 0 auto; padding: 8px 20px; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--accent); min-width: 0; }
+.brand img { height: 42px; width: auto; display: block; }
+.brand b { display: block; font-family: var(--serif); font-weight: 400; font-size: 19px; letter-spacing: -0.2px; line-height: 1.1; }
+.brand small { display: block; font-size: 12px; color: var(--ink-soft); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px; }
+.seg a { padding: 6px 12px; border-radius: 7px; font-size: 13.5px; color: var(--ink-soft); text-decoration: none; white-space: nowrap; }
+.seg a:hover { color: var(--ink); }
+.seg a[aria-current] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--lift); }
+.top nav { margin-left: auto; }
+
+main { max-width: 1200px; margin: 0 auto; padding: 20px 20px 60px; }
+main:focus, #kpi-detail:focus { outline: none; }
+
+/* ---------------------------------------------------------------- the page head: the title is the picker, the time range sits beside it, a line of context under both */
+.pg-head { margin: 2px 0 18px; }
+.pg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.pg-head h1 { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.15; margin: 0; letter-spacing: -0.4px; color: var(--accent); }
+.cs-sub { color: var(--ink-soft); margin: 8px 0 0; font-size: 13.5px; }
+.dd { position: relative; display: inline-block; max-width: 100%; }
+.dd-btn { display: inline-flex; align-items: center; gap: 12px; max-width: 100%; margin: 0; padding: 6px 12px 7px 14px; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--lift); cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.dd-btn:hover { background: var(--surface-2); }
+.dd-btn[aria-expanded="true"] { border-color: var(--accent-2); }
+.dd-chev { flex: none; color: var(--ink-soft); transition: transform 0.15s ease; }
+.dd-btn[aria-expanded="true"] .dd-chev { transform: rotate(180deg); }
+.dd-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: max(100%, 280px); max-width: min(92vw, 420px); max-height: min(64vh, 440px); overflow-y: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--pop); animation: ddin 0.14s ease-out; }
+.dd-group { padding: 9px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.dd-opt { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 10px; border-radius: 8px; font-size: 14.5px; line-height: 1.3; color: var(--ink); text-decoration: none; }
+.dd-opt small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 400; color: var(--ink-soft); }
+.dd-opt:hover, .dd-opt:focus { background: var(--surface-2); outline: none; }
+.dd-opt:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+.dd-opt[aria-selected="true"] { font-weight: 600; color: var(--accent); }
+.dd-tick { flex: none; color: var(--accent); }
+@keyframes ddin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- tiles: one big number each, the first on the navy */
+.cs-tiles { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+.cs-tile { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; color: var(--ink); min-width: 0; }
+.cs-tile .lab { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600; color: var(--ink-soft); }
+.cs-tile-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.cs-tile b { font-size: 38px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: lining-nums; white-space: nowrap; }
+.cs-tile b u { text-decoration: none; font-size: 16px; font-weight: 600; letter-spacing: 0; margin-left: 3px; color: var(--ink-soft); }
+.cs-tile .kn { font-size: 12.5px; color: var(--ink-soft); }
+.cs-tile .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cs-tdelta { font-size: 12.5px; font-weight: 500; color: var(--ink-soft); }
+.cs-tdelta.good { color: var(--good); } .cs-tdelta.bad { color: var(--bad); }
+.cs-tile.hero { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%); border-color: transparent; color: #fff; }
+.cs-tile.hero .lab, .cs-tile.hero .kn, .cs-tile.hero b u { color: rgba(255, 255, 255, 0.92); }
+.cs-tile.hero .cs-tdelta, .cs-tile.hero .cs-tdelta.good, .cs-tile.hero .cs-tdelta.bad { color: #fff; }
+.cs-spark { flex: none; }
+.cs-spark polyline { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.cs-spark circle { fill: currentColor; }
+
+/* status: a small solid badge and a word, in the text's own colour. Each status has its own shape and its own mark
+   (round with a tick, a triangle with "!", a square with a cross), so it never rests on the colour alone. */
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.st svg { flex: none; display: block; }
+.cs-tile.hero .st { color: #fff; }
+.cs-tile.hero .st svg { box-sizing: content-box; padding: 2px; background: #fff; border-radius: 50%; }
+
+/* a number against its target: three zones, better to the right, and a mark where the number sits.
+   Every KPI is drawn the same way round, so "lower is better" never has to be worked out. */
+.zm { display: block; min-width: 0; }
+.zm-track { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; height: 10px; }
+.zm-track > i { display: block; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.zm-track > i { background: var(--surface-2); }
+.zm-track > i:nth-child(1) { border-radius: 999px 2px 2px 999px; }
+.zm-track > i:nth-child(2) { border-radius: 2px; }
+.zm-track > i:nth-child(3) { border-radius: 2px 999px 999px 2px; }
+/* quiet on purpose: the bar is grey, and only the zone the number sits in takes its colour */
+.zm[data-st="off"] .zm-track > i:nth-child(1) { background: #efc4bb; }
+.zm[data-st="watch"] .zm-track > i:nth-child(2) { background: #ecd9a6; }
+.zm[data-st="ok"] .zm-track > i:nth-child(3) { background: #bfdccc; }
+.zm-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); }
+.zm-sm .zm-track { height: 8px; }
+.zm-sm .zm-dot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-width: 1.5px; }
+.zm-lg { margin: 10px 16px 8px; }
+.zm-ticks { position: relative; display: block; height: 18px; font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+.zm-ticks span { position: absolute; bottom: 4px; transform: translateX(-50%); white-space: nowrap; }
+.zm-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-top: 5px; font-size: 11px; font-weight: 500; text-align: center; white-space: nowrap; color: var(--ink-faint); }
+.zm[data-st="off"] .zm-names span:nth-child(1) { color: var(--bad); font-weight: 700; } .zm[data-st="watch"] .zm-names span:nth-child(2) { color: var(--warn); font-weight: 700; } .zm[data-st="ok"] .zm-names span:nth-child(3) { color: var(--good); font-weight: 700; }
+/* what the three statuses mean, at the foot of every page */
+.st-key { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0 0; padding: 0; font-size: 12.5px; color: var(--ink-soft); }
+.st-key li { display: flex; align-items: center; gap: 7px; }
+.st-key + .pg-foot { margin-top: 14px; }
+
+/* ---------------------------------------------------------------- a chart in a card: its title, a few words, the number on the right */
+.cs-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.cs-chartcard { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 0 0 14px; padding: 0 0 10px; min-width: 0; overflow: hidden; }
+.cs-grid .cs-chartcard { margin: 0; }
+.cs-grid { margin-bottom: 14px; }
+.cs-chartcard > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 16px 10px; border-bottom: 1px solid var(--line-soft); margin-bottom: 8px; }
+.cs-chartcard > header h2 { margin: 0; font-size: 15.5px; font-weight: 600; color: var(--ink); }
+.cs-chartcard > header h2 a { color: inherit; text-decoration: none; }
+.cs-chartcard > header h2 a:hover { text-decoration: underline; }
+.cs-chartcard > header h2 span { font-weight: 400; color: var(--ink-soft); font-size: 13px; margin-left: 8px; }
+.cs-chartcard > header b { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; text-align: right; white-space: nowrap; }
+.cs-chartcard > header b small { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-faint); line-height: 1.1; }
+.cs-def { margin: 0 16px 6px; font-size: 13px; color: var(--ink-soft); }
+.cs-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 6px 16px 4px; font-size: 12.5px; color: var(--ink-soft); }
+.cs-foot a { white-space: nowrap; }
+.cs-slot { padding: 4px 10px 0 6px; min-height: 40px; overflow-x: auto; }
+
+/* the legend under a chart: what each line means */
+.cs-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 2px 16px 4px; padding: 0; font-size: 12.5px; color: var(--ink-soft); }
+.cs-key li { display: flex; align-items: center; gap: 7px; }
+.cs-key svg { flex: none; }
+
+/* the drawings */
+.cs-svg { display: block; max-width: 100%; }
+.cs-svg.wide { max-width: none; }
+.cs-svg .grid { stroke: var(--line-soft); stroke-width: 1; }
+.cs-svg .ylab, .cs-svg .xlab { fill: var(--ink-faint); font-size: 11px; font-family: var(--sans); }
+.cs-svg .yunit { fill: var(--ink-soft); font-size: 11px; font-weight: 600; font-family: var(--sans); }
+.cs-svg .tgt { stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.cs-svg .tgtlab { fill: var(--gold); font-size: 11px; font-weight: 600; font-family: var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.cs-svg .trend { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.cs-svg .wrn { stroke: var(--bad); stroke-width: 1.25; stroke-dasharray: 9 3 2 3; }
+.cs-svg .line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.cs-svg .area { fill: var(--accent); opacity: 0.07; }
+.cs-svg .dot { stroke: #fff; stroke-width: 1.5; }
+.cs-svg .hit { fill: transparent; }
+.cs-svg .guide { stroke: var(--line-strong); stroke-width: 1; opacity: 0; }
+.cs-svg .pt:hover .hit { fill: var(--accent-soft); }
+.cs-svg .pt:hover .guide { opacity: 1; }
+.cs-svg .b { transform-box: fill-box; transform-origin: bottom; animation: csgrow 0.5s cubic-bezier(.2,.8,.2,1) both; }
+.cs-svg .top { fill: var(--ink-2); font-size: 11px; font-weight: 600; font-family: var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.cs-svg .endlab { font-size: 11.5px; font-weight: 600; font-family: var(--sans); }
+.cs-svg .div { stroke: var(--line-strong); stroke-width: 1; }
+.cs-svg .blab { fill: var(--ink-2); font-size: 11.5px; font-weight: 600; font-family: var(--sans); }
+.cs-svg .clab { fill: var(--ink-faint); font-size: 10.5px; font-family: var(--sans); }
+@keyframes csgrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .cs-svg .b { animation: none; } }
+
+/* the box a hover opens beside a point */
+.cs-tip { position: fixed; z-index: 40; min-width: 170px; max-width: 280px; padding: 9px 11px 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--pop); font-size: 13px; pointer-events: none; }
+.cs-tip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.cs-tip-head b { font-weight: 600; } .cs-tip-head span { font-weight: 700; color: var(--accent); white-space: nowrap; }
+.cs-tip-row { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; margin-top: 5px; color: var(--ink-2); }
+.cs-tip-row i { width: 10px; height: 10px; border-radius: 3px; }
+.cs-tip-row em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cs-tip-note { margin-top: 5px; color: var(--ink-soft); font-size: 12px; }
+
+/* a list of rows with bars; the small upright mark on each track is the target */
+.chart { padding: 4px 16px 6px; }
+.chart .bar { display: grid; grid-template-columns: minmax(110px, 34%) 1fr auto; gap: 10px; align-items: center; padding: 6px 6px; margin: 0 -6px; font-size: 13.5px; color: var(--ink); text-decoration: none; border-radius: 8px; }
+.chart a.bar:hover { background: var(--surface-2); }
+.chart .bl { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart .bl small { display: block; color: var(--ink-faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.chart .bt { position: relative; height: 10px; background: var(--surface-3); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.chart .bf { display: block; height: 100%; border-radius: 999px; min-width: 2px; }
+.chart .tg { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.chart .bv { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 64px; text-align: right; white-space: nowrap; }
+.sti { display: inline-block; margin-left: 6px; vertical-align: -2px; }
+
+/* tables */
+.cs-scroll { position: relative; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+thead th { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--line); }
+thead th a { color: inherit; }
+.th-tgt { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-faint); }
+tbody th { font-weight: 600; white-space: nowrap; }
+tbody th small { display: block; font-weight: 400; color: var(--ink-faint); font-size: 12px; }
+tr.sec th, tr.sec td { background: var(--surface-2); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cell { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink-2); }
+.cell b { font-size: 15px; font-variant-numeric: tabular-nums; min-width: 62px; color: var(--ink); white-space: nowrap; }
+.cs-nums { margin: 6px 16px 4px; font-size: 13px; }
+.cs-nums summary { cursor: pointer; width: max-content; color: var(--accent-2); padding: 4px 0; }
+.cs-nums table { margin-top: 6px; }
+.fw td, .fw th { vertical-align: top; font-size: 13px; }
+.fw td { min-width: 150px; }
+.fw th small { white-space: normal; }
+dl.cs-entry { display: grid; grid-template-columns: 170px 1fr; gap: 8px 16px; margin: 6px 16px 8px; font-size: 13.5px; }
+dl.cs-entry dt { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; padding-top: 2px; }
+dl.cs-entry dd { margin: 0; color: var(--ink-2); }
+ul.cs-rej { margin: 6px 16px 8px; padding-left: 18px; font-size: 13.5px; color: var(--ink-2); }
+ul.cs-rej li { margin: 5px 0; }
+
+/* ---------------------------------------------------------------- Overview: the three leadership KPIs, each with its number, its zones and its trend */
+.hl-grid { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.hl-grid .cs-chartcard { margin: 0; }
+/* which KPIs the Overview shows: a line that says how many, and a button that opens the list of all of them */
+.ov-edit { margin: 0 0 12px; }
+.ov-edit > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 0 2px; list-style: none; cursor: pointer; font-size: 13.5px; color: var(--ink-soft); }
+.ov-edit > summary::-webkit-details-marker { display: none; }
+.ov-edit > summary:focus-visible { outline: none; }
+.ov-edit > summary:focus-visible .ov-btn { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.ov-count b { font-weight: 600; color: var(--ink); }
+.ov-btn { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 12px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 9px; box-shadow: var(--lift); color: var(--ink); font-weight: 500; }
+.ov-edit > summary:hover .ov-btn { background: var(--surface-2); }
+.ov-edit[open] .ov-btn { border-color: var(--accent-2); }
+.ov-edit[open] .dd-chev { transform: rotate(180deg); }
+.ov-panel { margin-top: 10px; padding: 14px 16px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.ov-panel fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ov-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ov-cat { flex: 0 0 124px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.ov-opt { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px 6px 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
+.ov-opt:hover { background: var(--surface-2); }
+.ov-opt input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.ov-opt input:focus-visible { outline: none; }
+.ov-opt:has(input:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.ov-opt:has(input:checked) { background: var(--accent-soft); border-color: var(--accent-2); color: var(--accent); font-weight: 600; }
+.ov-opt:has(input:disabled) { cursor: default; }
+.ov-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--ink-soft); }
+.ov-actions button { padding: 5px 0; font: inherit; color: var(--accent-2); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.ov-actions button[aria-disabled="true"] { color: var(--ink-faint); text-decoration: none; cursor: default; }
+.hl-eye { margin: 14px 16px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.hl-eye span { font-weight: 500; color: var(--ink-soft); }
+.hl > header { border-bottom: 0; margin-bottom: 0; padding-top: 4px; padding-bottom: 8px; }
+.hl > header h2 { font-size: 17px; line-height: 1.3; }
+.hl-top { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin: 0 16px; }
+.hl-num { font-size: 38px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; color: var(--ink); }
+.hl-num u { text-decoration: none; font-size: 16px; font-weight: 600; letter-spacing: 0; margin-left: 3px; color: var(--ink-soft); }
+.hl-reads { font-size: 13.5px; color: var(--ink-2); }
+.hl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 9px 16px 2px; font-size: 12.5px; color: var(--ink-soft); }
+.hl-meta .cs-tdelta { flex-basis: 100%; }   /* the change always on its own line, so the cards in a row stay level */
+
+/* ---------------------------------------------------------------- Teams: every KPI in a list, the chosen one's chart beside it, every KPI's trend under both */
+.md { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; align-items: start; margin-bottom: 14px; }
+.md .cs-chartcard { margin: 0; }
+.kl { padding-bottom: 8px; }
+.kl > header { margin-bottom: 0; align-items: center; }
+.kl-count { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: none; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+.kl-count strong { font-size: 14px; font-weight: 700; color: var(--ink); }
+/* one small block per KPI: the on-target ones first, then near, then off */
+.kl-cells { display: flex; gap: 2px; }
+.kl-cells i { display: block; width: 13px; height: 6px; border-radius: 2px; }
+.kl-cells .c-ok { background: var(--good); } .kl-cells .c-watch { background: var(--gold-2); box-shadow: inset 0 0 0 1px var(--warn); } .kl-cells .c-off { background: var(--bad); }
+.kl-cols, .kl-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 74px 108px; align-items: center; gap: 12px; margin: 0 8px; padding: 8px; }
+.kl-cols { padding-top: 9px; padding-bottom: 5px; border-bottom: 1px solid var(--line-soft); font-size: 11.5px; color: var(--ink-faint); }
+.kl-cols span:nth-child(3) { text-align: right; }
+.kl-group { margin: 12px 16px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.kl-list { list-style: none; margin: 0; padding: 0; }
+.kl-row { border-radius: 8px; font-size: 13.5px; color: var(--ink); text-decoration: none; }
+.kl-row:hover { background: var(--surface-2); }
+.kl-row[aria-current] { background: var(--accent-soft); }
+.kl-row[aria-current] .kl-name { font-weight: 600; color: var(--accent); }
+.kl-name small { display: block; font-size: 11.5px; font-weight: 400; color: var(--ink-faint); }
+.kl-row b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kl-row .st { justify-self: start; }
+.cs-more { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+/* the KPI that balances the one in view, under its chart */
+.cs-pair { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.cs-pair-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 16px 2px; font-size: 13.5px; }
+.cs-pair-h small { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.cs-pair-h a { font-weight: 600; }
+.cs-pair-h b { margin-left: auto; font-variant-numeric: tabular-nums; }
+/* every KPI as a small chart: its line against its target */
+.mini-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 6px 16px 8px; }
+.mini { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px 6px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+.mini:hover { background: var(--surface-2); }
+.mini[aria-current] { border-color: var(--accent-2); box-shadow: inset 0 0 0 1px var(--accent-2); }
+.mini-cat { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); }
+.mini-name { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.mini[aria-current] .mini-name { color: var(--accent); }
+.mini-val { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mini-val b { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini-tgt { font-size: 11.5px; font-weight: 600; color: var(--gold); }
+.mini .cs-slot { margin-top: auto; padding: 4px 0 0; min-height: 0; overflow: hidden; }
+.tgk { display: inline-block; width: 2px; height: 14px; background: var(--ink); border-radius: 1px; }
+
+
+/* ---------------------------------------------------------------- sprints and projects */
+.notice { margin: 0 0 14px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent-2); border-radius: 10px; font-size: 13.5px; color: var(--ink-2); }
+.hl-teams { margin: 4px 16px 0; font-size: 12.5px; color: var(--ink-soft); }
+.g-warn { display: block; margin: 2px 0 4px; font-size: 12px; color: var(--ink-soft); }
+.col-list { list-style: none; margin: 0; padding: 0; }
+.tk-c { padding: 6px 9px 6px; box-shadow: none; }
+.tk-c p.tk-line { display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 1.3; color: var(--ink); }
+.tk-c .tk-line svg { flex: none; align-self: center; }
+.tk-c .tk-id { margin-left: 0; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.tk-c .tk-foot { margin-top: 3px; padding-left: 20px; }
+.tk-from { font-weight: 600; color: var(--accent-2); }
+.tk-flag.tk-ok { color: var(--good); } .tk-flag.tk-watch { color: var(--warn); }
+.tl-note { display: flex; align-items: flex-start; gap: 5px; }
+.tl-note svg { flex: none; margin-top: 1px; }
+tbody th small a { display: inline-block; padding: 3px 0; }
+dl.cs-entry li { margin: 5px 0; }
+.stack { display: flex; height: 14px; margin: 6px 16px 8px; overflow: hidden; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.stack i { display: block; height: 100%; }
+.stack i + i { border-left: 2px solid #fff; }
+.stack-key { list-style: none; display: grid; gap: 6px; margin: 0 16px 12px; padding: 0; font-size: 13px; }
+.stack-key li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; color: var(--ink-2); }
+.stack-key i { width: 12px; height: 12px; border-radius: 3px; }
+.stack-key b { font-variant-numeric: tabular-nums; }
+.sub-h { margin: 12px 16px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.sk-strip { display: block; width: 100%; height: 30px; margin: 3px 0 1px; }
+.sk-delta { font-size: 11.5px; color: var(--ink-soft); }
+.sk-delta.good { color: var(--good); } .sk-delta.bad { color: var(--bad); }
+.story { list-style: none; margin: 0; padding: 2px 16px 10px; }
+.story li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+.story li:last-child { border-bottom: 0; }
+.story li > a { font-weight: 600; white-space: nowrap; }
+.story b { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.story b svg { flex: none; }
+.story p { margin: 3px 0 0; color: var(--ink-2); }
+dl.cs-entry ul { margin: 0; padding-left: 18px; }
+.bl-type { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bl-flag { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--bad); }
+.chart div.bar { cursor: default; }
+.cs-svg a.ptl { cursor: pointer; }
+.cs-svg a.ptl:hover .b { opacity: 0.8; }
+.cs-svg a.ptl:focus { outline: none; }
+.cs-tip-go { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--accent-2); }
+.cs-hint { margin: -4px 2px 14px; font-size: 12.5px; color: var(--ink-soft); }
+.cs-chartcard .cs-hint { margin: 2px 16px 6px; }
+.cs-foot.cs-more a + a { margin-left: 18px; }
+.sg { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.sg-sm { font-size: 14.5px; font-weight: 500; }
+.note { margin: 0 0 14px; padding: 12px 16px 13px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--gold-2); border-radius: var(--radius); }
+.note.good { border-left-color: var(--good); }
+.note b { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; }
+.note b svg { flex: none; }
+.note p { margin: 5px 0 0; font-size: 13.5px; color: var(--ink-2); max-width: 78ch; }
+.note a { display: inline-block; margin-top: 7px; font-size: 13px; }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 4px 16px 10px; align-items: start; }
+.col { min-width: 0; padding: 8px; background: var(--surface-2); border-radius: 10px; }
+.col h3 { display: flex; justify-content: space-between; gap: 8px; margin: 2px 4px 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
+.col h3 span + span { letter-spacing: 0; text-transform: none; font-weight: 500; white-space: nowrap; }
+.col-empty { margin: 4px; font-size: 12.5px; color: var(--ink-soft); }
+.tk { margin: 0 0 6px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--lift); }
+.tk-blocked { border-color: var(--bad); }
+.tk p { margin: 0; }
+.tk-top { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-soft); }
+.tk-top svg { flex: none; }
+.tk-id { margin-left: auto; font-variant-numeric: tabular-nums; }
+.tk p.tk-title { margin: 5px 0 6px; font-size: 13.5px; line-height: 1.3; color: var(--ink); }
+.tk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; color: var(--ink-soft); }
+.tk-flag { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--bad); }
+.tk-flag svg { flex: none; }
+.tk-inc { color: var(--warn); }
+.tk-pts { margin-left: auto; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.sk-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 4px 16px 10px; }
+.sk { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+.sk:hover { background: var(--surface-2); }
+.sk-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.sk-val { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.sk-val b { font-size: 17px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sk-tgt { font-size: 11.5px; font-weight: 600; color: var(--gold); }
+.tl { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 6px 16px 12px; }
+.tl a { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); text-decoration: none; font-size: 12px; }
+.tl a:hover { background: var(--surface-2); border-color: var(--line-strong); }
+.tl-n { font-weight: 700; font-size: 13px; }
+.tl-d { font-size: 11px; color: var(--ink-soft); }
+.tl-p { color: var(--ink-2); } .tl-p b { font-size: 15px; color: var(--ink); }
+.tl-c { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--ink-2); }
+.tl-m { font-size: 11.5px; font-weight: 600; line-height: 1.25; color: var(--gold); }
+.tl-note { font-size: 11.5px; line-height: 1.25; color: var(--bad); }
+.tl-note.good { color: var(--good); }
+
+/* ---------------------------------------------------------------- the foot of every page */
+.pg-foot { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) { .dd-menu { animation: none; } .dd-btn, .dd-chev { transition: none; } }
+@media (max-width: 1020px) {
+  .hl-grid { grid-template-columns: minmax(0, 1fr); }
+  .mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md { grid-template-columns: minmax(0, 1fr); }
+  .sk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .cs-grid { grid-template-columns: minmax(0, 1fr); }
+  .mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board, .sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .top nav { margin-left: 0; width: 100%; }
+}
+@media (max-width: 560px) {
+  main { padding: 14px 12px 48px; }
+  .cs-tiles { grid-template-columns: minmax(0, 1fr); }
+  .pg-head h1 { font-size: 24px; }
+  dl.cs-entry { grid-template-columns: 1fr; gap: 2px 0; } dl.cs-entry dd { margin-bottom: 8px; }
+  .cs-chartcard > header h2 span { display: block; margin: 2px 0 0; }
+  .kl-cols, .kl-row { grid-template-columns: minmax(0, 1fr) auto 108px; }
+  .kl-row .zm, .kl-cols span:nth-child(2) { display: none; }
+  .mini-grid { padding-left: 12px; padding-right: 12px; gap: 8px; }
+  .ov-cat { flex-basis: 100%; }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .story li { grid-template-columns: minmax(0, 1fr); }
+  .tl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* the Overview's team table becomes a card per team: each value under its KPI's name */
+  table.ov-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.ov-table, table.ov-table tbody, table.ov-table tr, table.ov-table th, table.ov-table td { display: block; }
+  table.ov-table tr { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); }
+  table.ov-table tr.sec { padding: 0; }
+  table.ov-table th, table.ov-table td { padding: 4px 0; border: 0; }
+  table.ov-table tr.sec th { padding: 8px 12px; }
+  table.ov-table td::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .kl-cells i { width: 9px; }
+  .mini { padding: 9px 9px 5px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#/overview">
+      <img src="402_SWEG_logo.png" alt="" onerror="this.remove()">
+      <span><b>402 SWEG Software Metrics</b><small>402d Software Engineering Group</small></span>
+    </a>
+    <nav aria-label="Views"><div class="seg" id="nav"></div></nav>
+  </div>
+</header>
+<main id="app" tabindex="-1"></main>
+<div id="tip" class="cs-tip" hidden></div>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =====================================================================================================
+   402 SWEG Software Metrics: prototype
+   One file, no libraries, no server. Every chart is drawn by hand as SVG.
+   WHAT TO EDIT:  CONFIG (sections, teams, sprints)  ·  KPIS (the framework)  ·  STORIES (the demo numbers)
+   The KPI entries and the sample-number generator follow the team repo's dashboard (js/kpis.js, js/data.js).
+   With CONFIG.stories on (the default), each team's numbers follow a hand-written story instead, so a demo shows
+   clear trends. Turn it off and both prototypes show the same numbers, apart from the one lead-time correction below.
+   Team level only: there is no person anywhere in this data, and teams are never ranked (always alphabetical).
+   ===================================================================================================== */
+
+const CONFIG = {
+  // Placeholder names. A first-level manager has a section of 2 to 4 teams; their boss sees every section.
+  sections: [
+    { id: 'sec-a', name: 'Section A', teams: ['alpha', 'bravo'] },
+    { id: 'sec-b', name: 'Section B', teams: ['charlie', 'delta', 'echo'] },
+  ],
+  // color + dash: a team's line in a comparison chart. The dash pattern and the name at the line's end mean the
+  // colour is never the only way to tell two teams apart.
+  teams: [
+    { id: 'alpha',   name: 'Team Alpha',   short: 'Alpha',   project: 'Mission planning',    color: '#14297a', dash: '' },
+    { id: 'bravo',   name: 'Team Bravo',   short: 'Bravo',   project: 'Flight controls',     color: '#b3541e', dash: '7 4' },
+    { id: 'charlie', name: 'Team Charlie', short: 'Charlie', project: 'Avionics test tools', color: '#1f6b47', dash: '2 4' },
+    { id: 'delta',   name: 'Team Delta',   short: 'Delta',   project: 'Sensor integration',  color: '#7b3a96', dash: '10 3 2 3' },
+    { id: 'echo',    name: 'Team Echo',    short: 'Echo',    project: 'Ground support',      color: '#566070', dash: '4 4' },
+  ],
+  periods: { label: 'Sprint', lengthDays: 14, count: 12, lastPeriodEnd: '2026-11-20', firstNumber: 1 },   // one 12-sprint project per team
+  ranges: [3, 6, 12],
+  defaultRange: 6,
+  // true: each team's numbers follow the hand-written STORIES further down, so the demo shows clear trends.
+  // false: the generated numbers, the same as the team repo's dashboard.
+  stories: true,
+  categories: [
+    { id: 'speed',     label: 'Speed and flow', blurb: 'How quickly work moves from identified to merged.' },
+    { id: 'quality',   label: 'Quality',        blurb: 'Whether what the team builds works.' },
+    { id: 'stability', label: 'Stability',      blurb: 'How often changes break something, and how fast the team recovers.' },
+    { id: 'health',    label: 'Team health',    blurb: 'Whether the pace can be kept up.' },
+  ],
+};
+
+/* unit: percent | days | hours | score · direction: higher | lower (which way is better)
+   target, warn: with "lower", value <= target is On target, <= warn is At risk, past that is Off target
+   pairedWith: the metric that balances this one · sample: settings for the made-up numbers */
+const KPIS = [
+  { id: 'sprint-completion', leadershipRank: 1, name: 'Sprint commitment met', short: 'Commitment', category: 'speed',
+    definition: 'Share of planned sprint work that was completed.',
+    formula: 'Completed points ÷ committed points at sprint start × 100 (%)',
+    unit: 'percent', decimals: 0, direction: 'higher', target: 85, warn: 70,
+    dataSource: 'Board sprints (burndown)',
+    question: 'Can leadership rely on what the team says it will deliver?',
+    benchmark: '80 to 90% is a healthy range. 100% every sprint suggests under-commitment.',
+    gamingRisk: 'Committing to less. Guard: show committed points alongside the percentage.',
+    pairedWith: 'escaped-defects', sample: { base: 82, spread: 10, drift: 0.4, min: 0, max: 100 } },
+  { id: 'lead-time', leadershipRank: 2, name: 'Lead time for changes', short: 'Lead time', category: 'speed',
+    definition: 'Time from a change being identified to that change being merged into the main branch.',
+    formula: 'Median(merge date − date the change was identified) across changes in the period (days)',
+    unit: 'days', decimals: 1, direction: 'lower', target: 7, warn: 14,
+    dataSource: 'GitLab / Azure DevOps work items and merge requests',
+    question: 'How long does a change take to go from identified to in the code?',
+    benchmark: 'Adapted from DORA, which measures to deployment, where "high" performers take 1 day to 1 week.',
+    gamingRisk: 'Logging a change late so the clock starts late. Guard: measure from the day the work item is created.',
+    pairedWith: 'escaped-defects', sample: { base: 9, spread: 4, drift: -0.15, min: 0.5 } },
+  { id: 'cycle-time', name: 'Cycle time', short: 'Cycle time', category: 'speed',
+    definition: 'Time a work item spends from "in progress" to "done".',
+    formula: 'Median(done date − started date) for items finished in the period (days)',
+    unit: 'days', decimals: 1, direction: 'lower', target: 5, warn: 8,
+    dataSource: 'Board work items, merge requests',
+    question: 'Where is work getting stuck, and does the team estimate its work well?',
+    benchmark: '5 days to start with; each team\'s own baseline once it has a few sprints of data.',
+    gamingRisk: 'Moving items to "in progress" late. Guard: show the stage breakdown, not just the total.',
+    pairedWith: 'sprint-completion', sample: { base: 6, spread: 2, drift: -0.05, min: 0.5 } },
+  { id: 'pipeline-pass-rate', name: 'CI/CD pipeline pass rate', short: 'Pipeline pass', category: 'quality',
+    definition: 'Share of pipeline runs on the main branch that pass.',
+    formula: 'Passed runs ÷ total runs on main × 100 (%)',
+    unit: 'percent', decimals: 0, direction: 'higher', target: 90, warn: 80,
+    dataSource: 'GitLab / Azure DevOps pipelines',
+    question: 'Is the build healthy, or is the team fighting a broken pipeline?',
+    benchmark: 'Counted on the main branch only.',
+    gamingRisk: 'Removing or skipping failing tests. Guard: pair with test coverage and escaped defects.',
+    pairedWith: 'test-coverage', sample: { base: 88, spread: 6, drift: 0.3, min: 0, max: 100 } },
+  { id: 'test-coverage', name: 'Unit test coverage', short: 'Coverage', category: 'quality',
+    definition: 'Share of code exercised by automated unit tests.',
+    formula: 'Covered lines ÷ total executable lines × 100 (%)',
+    unit: 'percent', decimals: 0, direction: 'higher', target: 80, warn: 70,
+    dataSource: 'Coverage reports from the pipeline',
+    question: 'Is the safety net for changes getting stronger or weaker?',
+    benchmark: 'The trend matters more than the absolute number.',
+    gamingRisk: 'Tests that run code without checking results. Guard: pair with escaped defects; review test quality.',
+    pairedWith: 'escaped-defects', sample: { base: 74, spread: 8, drift: 0.35, min: 0, max: 100 } },
+  { id: 'escaped-defects', name: 'Escaped defect rate', short: 'Escaped defects', category: 'quality',
+    definition: 'Share of defects found after hand-off instead of in-house.',
+    formula: 'Defects found after hand-off ÷ all defects found × 100 (%)',
+    unit: 'percent', decimals: 0, direction: 'lower', target: 10, warn: 20,
+    dataSource: 'Bug work items (tagged by where found)',
+    question: 'Are problems being caught before the software is handed off?',
+    benchmark: 'Counts the defects that are reported back to the team after hand-off.',
+    gamingRisk: 'Not logging field bugs, or logging trivial in-house bugs. Guard: consistent tagging rules; review counts too.',
+    pairedWith: 'sprint-completion', sample: { base: 14, spread: 6, drift: -0.2, min: 0, max: 100 } },
+  { id: 'change-failure-rate', name: 'Change failure rate', short: 'Change failures', category: 'stability',
+    definition: 'Share of merges to the main branch that broke the build or had to be reverted.',
+    formula: 'Merges to main that broke the build or were reverted ÷ all merges to main × 100 (%)',
+    unit: 'percent', decimals: 0, direction: 'lower', target: 10, warn: 15,
+    dataSource: 'Pipelines and linked bug work items',
+    question: 'Is the team trading quality for speed?',
+    benchmark: 'DORA "elite" performers stay under 5%.',
+    gamingRisk: 'Merging fixes without linking them to the change they repair. Guard: every revert or fix links to its merge.',
+    pairedWith: 'lead-time', sample: { base: 11, spread: 5, drift: -0.1, min: 0, max: 100 } },
+  { id: 'recovery-time', leadershipRank: 3, name: 'Recovery time', short: 'Recovery', category: 'stability',
+    definition: 'Hours from the main branch going red to green again.',
+    formula: 'Median(time main was green again − time it went red) for breaks in the period (hours)',
+    unit: 'hours', decimals: 0, direction: 'lower', target: 24, warn: 48,
+    dataSource: 'Pipelines and bug work items',
+    question: 'When something breaks, how long is the team blocked?',
+    benchmark: 'DORA "high" performers recover in under one day.',
+    gamingRisk: 'Closing incidents before the fix is verified. Guard: count recovery only when the pipeline is green again.',
+    pairedWith: 'change-failure-rate', sample: { base: 30, spread: 14, drift: -0.4, min: 1 } },
+  { id: 'review-turnaround', name: 'Code review turnaround', short: 'Review time', category: 'health',
+    definition: 'Hours from a review request to approval.',
+    formula: 'Median(approved time − review requested time) (hours)',
+    unit: 'hours', decimals: 0, direction: 'lower', target: 24, warn: 48,
+    dataSource: 'Merge requests / pull requests',
+    question: 'Are teammates unblocking each other, or is work waiting on review?',
+    benchmark: 'Under one working day is a common goal.',
+    gamingRisk: 'Rubber-stamp approvals. Guard: pair with change failure rate; never show per-reviewer numbers.',
+    pairedWith: 'change-failure-rate', sample: { base: 22, spread: 10, drift: -0.2, min: 1 } },
+  { id: 'team-pulse', name: 'Team health pulse', short: 'Team pulse', category: 'health',
+    definition: 'Average score from a short anonymous team survey, shown only as a team average.',
+    formula: 'Mean of survey responses on a 1 to 5 scale (score)',
+    unit: 'score', decimals: 1, direction: 'higher', target: 4, warn: 3.5,
+    dataSource: 'Anonymous team survey each sprint',
+    question: 'Is the current pace sustainable, or is the team burning out?',
+    benchmark: 'Based on the SPACE framework\'s satisfaction and well-being dimension.',
+    gamingRisk: 'Social pressure on answers. Guard: anonymous survey; hide results for teams under 5 responses.',
+    pairedWith: 'sprint-completion', sample: { base: 3.9, spread: 0.4, drift: 0, min: 1, max: 5 } },
+];
+// The few words that finish a KPI's big number, so it is never a bare figure: "86% of committed work finished".
+const READS = {
+  'sprint-completion': 'of committed work finished', 'lead-time': 'from identified to merged', 'cycle-time': 'from started to done',
+  'pipeline-pass-rate': 'of pipeline runs passed', 'test-coverage': 'of code covered by tests', 'escaped-defects': 'of defects found after hand-off',
+  'change-failure-rate': 'of merges to main broke the build', 'recovery-time': 'to get main green again', 'review-turnaround': 'from review request to approval',
+  'team-pulse': 'average survey score',
+};
+
+/* ---------------------------------------------------------------- the sprints and the made-up numbers
+   Seeded, so the numbers are the same on every load. Same arithmetic as the team repo's js/data.js. */
+const periods = (() => {
+  const p = CONFIG.periods, end = new Date(p.lastPeriodEnd + 'T12:00:00'), out = [];
+  const md = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  for (let i = p.count - 1; i >= 0; i--) {
+    const e = new Date(end); e.setDate(end.getDate() - i * p.lengthDays);
+    const s = new Date(e); s.setDate(e.getDate() - p.lengthDays + 1);
+    const n = p.firstNumber + (p.count - 1 - i);
+    out.push({ n, label: `${p.label} ${n}`, short: `S${n}`, dates: `${md(s)} – ${md(e)}`, start: s, end: e });
+  }
+  return out;
+})();
+
+const round = (v, d = 0) => { const f = 10 ** d; return Math.round(v * f) / f; };
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function sampleSeries(team, kpi) {
+  const cfg = kpi.sample, r = rng(hash(team.id + '|' + kpi.id));
+  const offset = (r() * 2 - 1) * cfg.spread;                                   // each team sits at its own level
+  const drift = (cfg.drift || 0) * (0.5 + r() * 1.5) * (r() < 0.25 ? -1 : 1);   // about 1 team in 4 goes the other way
+  const last = periods.length - 1, out = [];
+  for (let i = 0; i < periods.length; i++) {
+    const noise = (r() * 2 - 1) * cfg.spread * 0.35;
+    let v = cfg.base + offset + drift * (i - last) + noise;
+    if (cfg.min != null) v = Math.max(cfg.min, v);
+    if (cfg.max != null) v = Math.min(cfg.max, v);
+    out.push(round(v, kpi.decimals));
+  }
+  return out;
+}
+/* ---------------------------------------------------------------- the demo stories
+   Sprint numbers below are the project's own, 1 to 12; an anchor before Sprint 1 only sets where a line starts.
+   The generated numbers are flat: every team wobbles around its own level and the all-team averages hold steady.
+   For a demo, each team gets a story instead. An entry is a list of [sprint number, value] anchors. The numbers
+   between two anchors follow a straight line, with a little seeded noise so they do not look drawn with a ruler.
+     Alpha    steady and healthy, though from Sprint 10 code reviews start to wait
+     Bravo    a turnaround: rough at the start, better on every KPI since
+     Charlie  taking on too much: commitment falling, cycle and review time rising, morale dropping; quality holds
+     Delta    a bad break in sprints 10 and 11 (pipeline, change failures, recovery), now coming back; coverage,
+              escaped defects and review time stay healthy through it, so the page is not one status from top to bottom
+     Echo     fast, and paying for it: the speed numbers look great while coverage, defects and failures get worse
+   Set CONFIG.stories to false to go back to the generated numbers. */
+const STORIES = {
+  alpha: {
+    'sprint-completion':   [[-11, 87], [1, 89], [12, 93]],
+    'lead-time':           [[-11, 7.8], [1, 7.4], [7, 7.0], [12, 5.8]],
+    'cycle-time':          [[-11, 5.0], [1, 4.7], [12, 4.2]],
+    'pipeline-pass-rate':  [[-11, 91], [12, 95]],
+    'test-coverage':       [[-11, 78], [1, 81], [12, 85]],
+    'escaped-defects':     [[-11, 11], [1, 9], [12, 7]],
+    'change-failure-rate': [[-11, 9], [12, 6]],
+    'recovery-time':       [[-11, 20], [12, 16]],
+    'review-turnaround':   [[-11, 18], [9, 21], [10, 27], [12, 31]],
+    'team-pulse':          [[-11, 4.1], [12, 4.3]],
+  },
+  bravo: {
+    'sprint-completion':   [[-11, 66], [-3, 71], [7, 84], [12, 91]],
+    'lead-time':           [[-11, 17], [1, 14.5], [6, 13], [12, 6.8]],
+    'cycle-time':          [[-11, 8.6], [1, 6.8], [12, 5.2]],
+    'pipeline-pass-rate':  [[-11, 55], [1, 62], [5, 82], [12, 93]],
+    'test-coverage':       [[-11, 57], [1, 66], [12, 77]],
+    'escaped-defects':     [[-11, 23], [1, 17], [12, 11]],
+    'change-failure-rate': [[-11, 18], [1, 13], [12, 9]],
+    'recovery-time':       [[-11, 54], [1, 38], [12, 25]],
+    'review-turnaround':   [[-11, 38], [1, 28], [12, 20]],
+    'team-pulse':          [[-11, 3.4], [1, 3.8], [12, 4.2]],
+  },
+  charlie: {
+    'sprint-completion':   [[-11, 90], [1, 89], [6, 86], [12, 67]],
+    'lead-time':           [[-11, 7.4], [1, 8.2], [7, 9.4], [12, 10.2]],
+    'cycle-time':          [[-11, 4.4], [1, 4.9], [6, 5.6], [12, 8.4]],
+    'pipeline-pass-rate':  [[-11, 93], [12, 92]],
+    'test-coverage':       [[-11, 82], [12, 82]],
+    'escaped-defects':     [[-11, 8], [12, 9]],
+    'change-failure-rate': [[-11, 7], [12, 8]],
+    'recovery-time':       [[-11, 19], [12, 22]],
+    'review-turnaround':   [[-11, 22], [1, 26], [6, 30], [12, 46]],
+    'team-pulse':          [[-11, 4.2], [1, 4.0], [6, 3.8], [12, 3.1]],
+  },
+  delta: {
+    'sprint-completion':   [[-11, 84], [9, 85], [10, 74], [11, 71], [12, 79]],
+    'lead-time':           [[-11, 9.4], [9, 9.2], [11, 10.0], [12, 9.4]],
+    'cycle-time':          [[-11, 6.0], [9, 6.0], [10, 7.4], [11, 7.8], [12, 6.8]],
+    'pipeline-pass-rate':  [[-11, 89], [9, 88], [10, 44], [11, 62], [12, 84]],
+    'test-coverage':       [[-11, 80], [9, 82], [12, 83]],
+    'escaped-defects':     [[-11, 8], [12, 9]],
+    'change-failure-rate': [[-11, 9], [9, 9], [10, 21], [11, 18], [12, 12]],
+    'recovery-time':       [[-11, 26], [9, 27], [10, 64], [11, 71], [12, 46]],
+    'review-turnaround':   [[-11, 20], [9, 19], [11, 26], [12, 22]],
+    'team-pulse':          [[-11, 4.0], [9, 4.0], [11, 3.6], [12, 3.7]],
+  },
+  echo: {
+    'sprint-completion':   [[-11, 92], [12, 97]],
+    'lead-time':           [[-11, 8.6], [1, 7.0], [7, 6.0], [12, 4.0]],
+    'cycle-time':          [[-11, 5.2], [1, 4.2], [12, 2.6]],
+    'pipeline-pass-rate':  [[-11, 93], [1, 89], [12, 78]],
+    'test-coverage':       [[-11, 81], [3, 80], [4, 77], [12, 64]],
+    'escaped-defects':     [[-11, 8], [1, 13], [12, 24]],
+    'change-failure-rate': [[-11, 7], [1, 10], [12, 18]],
+    'recovery-time':       [[-11, 22], [1, 26], [12, 36]],
+    'review-turnaround':   [[-11, 21], [1, 14], [12, 7]],
+    'team-pulse':          [[-11, 4.2], [12, 4.1]],
+  },
+};
+function storySeries(team, kpi, anchors) {
+  const cfg = kpi.sample, r = rng(hash(team.id + '|' + kpi.id + '|story')), out = [];
+  for (const p of periods) {
+    let k = 0;
+    while (k < anchors.length - 2 && p.n >= anchors[k + 1][0]) k++;   // the pair of anchors this sprint sits between
+    const [n0, v0] = anchors[k], [n1, v1] = anchors[k + 1];
+    const f = Math.max(0, Math.min(1, (p.n - n0) / (n1 - n0)));
+    let v = v0 + (v1 - v0) * f + (r() * 2 - 1) * cfg.spread * 0.15;
+    if (cfg.min != null) v = Math.max(cfg.min, v);
+    if (cfg.max != null) v = Math.min(cfg.max, v);
+    out.push(round(v, kpi.decimals));
+  }
+  return out;
+}
+const storyOf = (t, k) => (CONFIG.stories && STORIES[t.id] ? STORIES[t.id][k.id] : null);
+
+const SERIES = {};
+for (const t of CONFIG.teams) { SERIES[t.id] = {}; for (const k of KPIS) SERIES[t.id][k.id] = storyOf(t, k) ? storySeries(t, k, storyOf(t, k)) : sampleSeries(t, k); }
+// One correction to the numbers: a change cannot be merged faster than the work on it takes, so a team's lead time is
+// never below its cycle time plus a day. (With CONFIG.stories off, this is the only place the numbers differ from the
+// team repo.)
+for (const t of CONFIG.teams) { const lt = SERIES[t.id]['lead-time'], ct = SERIES[t.id]['cycle-time']; if (lt && ct) SERIES[t.id]['lead-time'] = lt.map((v, i) => Math.max(v, round(ct[i] + 1, 1))); }
+
+
+/* ---------------------------------------------------------------- the projects: one per team, Sprints 1 to 12
+   Made up, like every number here. key: the ticket prefix. points: a usual sprint's commitment; grow/growFrom: how
+   many more points a sprint from growFrom on (Charlie taking on too much). parts: what the tickets are about. */
+const PROJECTS = {
+  alpha: { key: 'ALP', name: 'Route Planner 3.0', place: 'lab', points: 34,
+    goal: 'Rebuild the mission route planner so crews can re-plan a route when a threat area changes, then hand it off to the sustainment group.',
+    parts: ['route solver', 'threat overlay', 'map cache', 'mission export', 'fuel estimate', 'planner screen'],
+    milestones: { 3: 'Design review', 6: 'First full build', 9: 'Lab test with aircrew', 12: 'Hand-off to sustainment' },
+    goals: ['Set up the repo, the pipeline and the route solver', 'Read threat areas into the planner', 'Design review of the new route solver', 'Draw threat areas on the map', 'Cache map tiles for offline use', 'First full build: plan, re-plan and export', 'Fuel estimate for re-planned routes', 'Faster re-planning on large maps', 'Lab test with aircrew', 'Fix the findings from the lab test', 'Export plans in the new mission format', 'Hand-off to sustainment'] },
+  bravo: { key: 'BRV', name: 'Autopilot Mode Logic Rewrite', place: 'simulator team', points: 30,
+    goal: 'Replace the old autopilot mode logic with a tested, documented version the flight test team can trust.',
+    parts: ['mode logic', 'altitude hold', 'heading select', 'mode annunciator', 'control-law table', 'simulator link'],
+    milestones: { 2: 'Test harness running', 6: 'Every mode in simulation', 9: 'Simulator sign-off', 12: 'Hand-off to flight test' },
+    goals: ['Map every autopilot mode and its rules', 'Get the test harness running against the simulator', 'Rewrite altitude hold', 'Rewrite heading select', 'Clear the backlog of failing simulator tests', 'Every mode running in simulation', 'Mode annunciator messages', 'Update the control-law tables', 'Simulator sign-off', 'Edge cases from the sign-off review', 'Documentation for flight test', 'Hand-off to flight test'] },
+  charlie: { key: 'CHR', name: 'Test Station Modernization', place: 'repair shops', points: 36, grow: 2, growFrom: 7,
+    goal: 'Move the avionics test stations onto the new test software so repair shops can run every test from one tool.',
+    parts: ['test sequencer', 'station driver', 'results database', 'report export', 'calibration check', 'operator screen'],
+    milestones: { 3: 'First station converted', 6: 'Three stations converted', 7: 'Two more stations added', 12: 'Shop trial' },
+    goals: ['Pick the first station to convert', 'Station driver for the first station', 'First station converted', 'Results database for every station', 'Second and third stations', 'Three stations converted', 'Plan the two stations added to the scope', 'Stations four and five, side by side', 'Report export for the repair shops', 'Catch up on reviews and calibration checks', 'Finish stations four and five', 'Shop trial'] },
+  delta: { key: 'DEL', name: 'Radar Data Bus Integration', place: 'integration lab', points: 32,
+    goal: 'Connect the new radar to the aircraft data bus and prove in the lab that its data arrives correctly before hand-off.',
+    parts: ['bus interface', 'radar message parser', 'timing monitor', 'simulator link', 'fault logger', 'track display feed'],
+    milestones: { 3: 'Bus interface design review', 6: 'Radar data in the lab', 10: 'Simulator update', 12: 'Integration test' },
+    goals: ['Bus interface plan and pipeline', 'Parse radar status messages', 'Bus interface design review', 'Parse radar track messages', 'Timing monitor for the bus', 'Radar data flowing in the lab', 'Fault logger', 'Track display feed', 'Get ready for the simulator update', 'Move to the updated radar simulator', 'Get the main branch stable again', 'Integration test in the lab'] },
+  echo: { key: 'ECH', name: 'Maintenance Data Portal', place: 'pilot hangar', points: 28,
+    goal: 'Give ground crews one web portal for maintenance records, parts lookups and fault history.',
+    parts: ['records search', 'parts lookup', 'fault history', 'role-based login', 'print view', 'data import'],
+    milestones: { 4: 'Demo to ground crews', 8: 'Pilot at one hangar', 12: 'Release to every hangar' },
+    goals: ['Portal skeleton and data import', 'Records search', 'Parts lookup', 'Demo to ground crews', 'Fault history', 'Login and roles', 'Print view', 'Pilot at one hangar', 'Requests from the pilot hangar', 'Faster records search', 'Fix the pilot findings', 'Release to every hangar'] },
+};
+// What happened in a sprint, where something did. tone: bad (a bottleneck) or good. blocked: the reason shown on up
+// to two unfinished tickets. Each note matches that team's story in STORIES above.
+const NOTES = {
+  alpha: {
+    10: { tone: 'bad', title: 'Reviews are starting to wait', text: 'Fixing the lab test findings took most of the team, so for the first time merge requests waited more than a day for a review. Everything else held steady.' },
+    12: { tone: 'bad', title: 'Review time past target', text: 'The median code review took about 30 hours. The team plans to set review hours for the hand-off.', blocked: 'Waiting for review' },
+  },
+  bravo: {
+    1: { tone: 'bad', title: 'A rough start', text: 'Old failing simulator tests broke more than a third of the pipeline runs on main, and big stories ran past the end of the sprint.', blocked: 'Failing simulator tests' },
+    6: { tone: 'good', title: 'Smaller stories', text: 'The team started splitting stories so each one fits in a few days. Lead time drops from here on.' },
+    12: { tone: 'good', title: 'Handed off on time', text: 'Every KPI improved over the project, and the hand-off to flight test went out on schedule.' },
+  },
+  charlie: {
+    7: { tone: 'bad', title: 'Scope grew mid-project', text: 'Two test stations were added to the project without moving the shop trial. The team committed to more points every sprint from here.' },
+    9: { tone: 'bad', title: 'Reviews piling up', text: 'With more work in flight, the median merge request waited about a day and a half for a review.', blocked: 'Waiting for review' },
+    11: { tone: 'bad', title: 'Blocked on another team', text: 'Station five needs the radar data interface from Team Delta, which was still recovering from its broken pipeline.', blocked: 'Waiting on Team Delta’s bus interface' },
+    12: { tone: 'bad', title: 'Over-committed', text: 'The team finished about two thirds of what it committed to, and the team health pulse fell to its lowest point.' },
+  },
+  delta: {
+    10: { tone: 'bad', title: 'Simulator update broke the pipeline', text: 'The updated radar simulator changed its message timing. Integration tests failed on the main branch for most of the sprint, and a change had to be reverted.', blocked: 'Main branch failing' },
+    11: { tone: 'bad', title: 'Still recovering', text: 'Fixes went in, but the main branch broke again while the timing monitor was reworked. Recovery took about three days.', blocked: 'Main branch failing' },
+    12: { tone: 'good', title: 'Back on its feet', text: 'The pipeline passed again for most of the sprint and recovery time came down. The integration test went ahead a week late.' },
+  },
+  echo: {
+    4: { tone: 'bad', title: 'Tests skipped for the demo', text: 'The team cut unit tests to get the demo ready for ground crews. The demo went well; test coverage started to slide.' },
+    8: { tone: 'bad', title: 'The pilot hangar is finding bugs', text: 'The pilot hangar now finds about one defect in five, up from about one in eight at the start of the project.' },
+    12: { tone: 'bad', title: 'Fast, and paying for it', text: 'Lead time is down to under 4 days, the team’s fastest yet, but about a quarter of defects are now found after hand-off and change failures are well past target.' },
+  },
+};
+const TICKET_WORDS = {
+  story: ['Add validation to the {p}', 'Rework the {p} data model', 'Show {p} status on screen', 'Support new inputs in the {p}', 'Speed up the {p}', 'Unit tests for the {p}', 'Split the {p} into its own module', 'Log {p} errors for the {place}', 'Update the {p} interface document', 'Handle missing data in the {p}', 'Add settings for the {p}', 'Clean up the {p} configuration', 'Add a health check to the {p}', 'Add retries to the {p}', 'Cut the {p} start-up time', 'Handle bad input in the {p}', 'Show {p} errors to the user', 'Add an audit trail to the {p}', 'Move the {p} settings into one file', 'Write the {p} user guide', 'Make the {p} easier to test', 'Add error codes to the {p}'],
+  bug: ['{p} shows stale data after a restart', '{p} times out under load', '{p} fails on empty input', '{p} drops the last record', 'Rounding error in the {p}', '{p} fails the nightly build', '{p} ignores a changed setting', '{p} slows down after a long run', 'Wrong time zone in the {p}', '{p} breaks on a large input'],
+  task: ['Update the pipeline for the {p}', 'Upgrade the {p} build image', 'Review the {p} test plan with the {place}', 'Clear compiler warnings in the {p}', 'Document the {p} for hand-off', 'Pair-review the {p} changes', 'Tidy the {p} build scripts', 'Add the {p} to the nightly tests'],
+};
+// A title is never used twice in one project, and a template is skipped when it repeats a word of the part
+// ("Show planner screen status on screen", "Log fault logger errors")
+const USED = {};
+const SKIP = ['the', 'for', 'and', 'its', 'own', 'new', 'one', 'into', 'with', 'from', 'after', 'user', 'place'];
+const clash = (w, part) => w.toLowerCase().replace('{p}', ' ').split(/[^a-z]+/).filter((x) => x.length >= 3 && !SKIP.includes(x)).some((x) => part.includes(x));
+function ticketTitle(tid, type, r) {
+  const P = PROJECTS[tid], used = USED[tid] || (USED[tid] = new Set()), pick = (a) => a[Math.floor(r() * a.length)];
+  let title = '', part = P.parts[0];
+  for (let g = 0; g < 40; g++) {
+    const w = pick(TICKET_WORDS[type]), pt = pick(P.parts);
+    if (clash(w, pt)) continue;
+    const t = w.replace('{p}', pt).replace('{place}', P.place || 'lab');
+    title = t; part = pt;
+    if (!used.has(t)) break;
+  }
+  if (!title) title = `Follow-up work on the ${part}`;
+  used.add(title);
+  return { title: title[0].toUpperCase() + title.slice(1), part };
+}
+// A sprint's board, built from the same numbers as the charts, so the two always agree:
+//   the committed load comes from the project (Charlie's grows from Sprint 7); unfinished tickets move to the next
+//   sprint with the same key, are part of its commitment and are finished first
+//   finished points ÷ committed points is the sprint's "Sprint commitment met" (the chart is set from the board)
+//   the median of the finished tickets' days is the sprint's cycle time
+//   a broken main branch appears when change failures are past target, fixed in the sprint's recovery time
+//   unfinished work waits in review more often when code review is slow
+const BOARDS = {};
+function sprintOf(tid, n) {
+  const ck = `${tid}|${n}`;
+  if (BOARDS[ck]) return BOARDS[ck];
+  const P = PROJECTS[tid], i = periods.findIndex((p) => p.n === n), r = rng(hash(`${tid}|board|${n}`));
+  const prev = i > 0 ? sprintOf(tid, periods[i - 1].n) : null;
+  const val = (kid) => (SERIES[tid][kid] ? SERIES[tid][kid][i] : null), pick = (a) => a[Math.floor(r() * a.length)];
+  const add = (xs) => xs.reduce((a, x) => a + (x.points || 0), 0);
+  const growing = !!P.grow && i + 2 > P.growFrom;
+  const base = P.points + Math.max(0, i + 2 - (P.growFrom || 99)) * (P.grow || 0) + (P.grow ? (growing ? 0 : Math.floor(r() * 2)) : Math.floor(r() * 4));
+  const carriedIn = prev ? prev.tickets.filter((x) => x.col !== 'done' && x.incident == null) : [];
+  const c0 = add(carriedIn), C = Math.max(base, c0 + 3);
+  const asked = val('sprint-completion');   // the story's number for this sprint, before the board sets it exactly
+  let C2 = C, D = Math.round((C * asked) / 100);
+  const carry = carriedIn.map((x) => ({ id: x.id, type: x.type, title: x.title, part: x.part, points: x.points, born: x.born }));
+  const fin = carry, still = [];
+  if (c0 > D) { D = c0; C2 = Math.max(C, Math.ceil((100 * D) / Math.max(asked, 1))); }   // never reached with these stories; kept safe
+  SERIES[tid]['sprint-completion'][i] = Math.round((100 * D) / C2);
+  const split = (total) => { const out = []; let left = total; while (left > 0) { let z = pick([1, 2, 3, 3, 5, 5, 8]); if (z > left) z = [1, 2, 3, 5].filter((x) => x <= left).pop(); out.push(z); left -= z; } return out; };
+  let num = 101 + i * 20;
+  const make = (points, col) => { const roll = r(), type = roll < 0.66 ? 'story' : roll < 0.86 ? 'bug' : 'task', t = ticketTitle(tid, type, r); return { id: `${P.key}-${num++}`, type, title: t.title, part: t.part, points, col, born: n }; };
+  const rv = kpiOf('review-turnaround'), slow = !!rv && val(rv.id) > rv.target;
+  const where = () => { const q = r(); return q < (slow ? 0.5 : 0.25) ? 'review' : q < (slow ? 0.85 : 0.75) ? 'doing' : 'todo'; };
+  const done = [...fin.map((x) => ({ ...x, col: 'done' })), ...split(D - add(fin)).map((z) => make(z, 'done'))];
+  const open = [...still.map((x) => ({ ...x, col: r() < 0.5 ? 'review' : 'doing' })), ...split(C2 - D - add(still)).map((z) => make(z, where()))];
+  const ct = val('cycle-time');
+  if (ct != null && done.length) {
+    const m = done.length, h2 = Math.floor(m / 2), days = [];
+    for (let j = 0; j < h2; j++) { const d = ct * 0.55 * ((h2 - j) / h2) * (0.6 + r() * 0.4), lo = round(Math.max(0.5, ct - d), 1); days.push(lo, round(2 * ct - lo, 1)); }
+    if (m % 2) days.push(ct);
+    days.sort((p1, p2) => p2 - p1);   // the longest go to work carried in from an earlier sprint, which started earliest
+    const fresh = done.filter((x) => x.born >= n);
+    for (let j = fresh.length - 1; j > 0; j--) { const k = Math.floor(r() * (j + 1)); [fresh[j], fresh[k]] = [fresh[k], fresh[j]]; }
+    [...done.filter((x) => x.born < n), ...fresh].forEach((x, j) => { x.cycle = days[j]; });
+  }
+  const cf = kpiOf('change-failure-rate'), rec = val('recovery-time');
+  if (cf && val(cf.id) > cf.target && rec != null) { const ip = pick(P.parts); done.push({ id: `${P.key}-${num++}`, type: 'bug', title: `Main broke: the ${ip} change was reverted`, part: ip, points: 0, col: 'done', born: n, incident: rec }); }
+  const note = (NOTES[tid] || {})[n];
+  if (note && note.blocked) open.filter((x) => x.col !== 'todo').slice(0, 2).forEach((x) => { x.blocked = note.blocked; });
+  // the working day each finished ticket was done, for the burndown: later days are likelier, and when something
+  // broke nothing is finished in the middle of the sprint
+  const stall = !!(note && note.tone === 'bad' && note.blocked);
+  const wts = Array.from({ length: 10 }, (_, d) => (stall && d >= 3 && d <= 6 ? 0 : 1 + d * 0.35)), tw = wts.reduce((a, b2) => a + b2, 0);
+  done.forEach((x) => { let q = r() * tw, d = 0; while ((q > wts[d] || !wts[d]) && d < 9) { q -= wts[d]; d++; } x.day = d + 1; });
+  return (BOARDS[ck] = { committed: C2, done: D, asked, carriedIn: c0, tickets: [...done, ...open], goal: P.goals[i] || '', milestone: P.milestones[n] || '' });
+}
+// Why each project exists and what done looks like: the project page's brief
+const BRIEFS = {
+  alpha: { why: 'Crews plan routes before a mission and cannot easily change them once threat areas move. The old planner takes minutes to re-plan and runs on outdated maps.',
+    who: 'Mission planners and aircrew, then the sustainment group after hand-off.',
+    done: ['A route re-plans in under 30 seconds when a threat area changes', 'Plans export in the new mission format', 'Aircrew sign off after the lab test'],
+    risks: ['Lab time with aircrew is hard to book', 'Map data for offline use needs new licences'] },
+  bravo: { why: 'The old autopilot mode logic has grown by patches for years, and nobody trusts a change to it without days of manual testing.',
+    who: 'The flight test team, and the pilots who rely on autopilot modes.',
+    done: ['Every autopilot mode is covered by an automated simulator test', 'The rules for every mode are documented in one place', 'The simulator team signs off before flight test'],
+    risks: ['Old failing tests hide real problems', 'Control-law changes coming from another group'] },
+  charlie: { why: 'Repair shops run several old test programs, one per test station, and each needs its own training and its own fixes.',
+    who: 'Technicians in the avionics repair shops.',
+    done: ['Every station in scope runs on the new test software', 'Results land in one database the shops can search', 'A shop trial runs a full week without going back to the old tools'],
+    risks: ['The scope keeps growing as more stations are asked for', 'Station five depends on Team Delta’s radar interface'] },
+  delta: { why: 'A new radar is going onto the aircraft, and its data has to reach the rest of the avionics over the data bus with the right timing.',
+    who: 'The integration lab, and the teams whose software reads radar data, Team Charlie among them.',
+    done: ['Radar status and track messages arrive on the bus with correct timing', 'Faults are logged and can be replayed in the lab', 'The integration test passes in the lab'],
+    risks: ['The vendor owns the radar simulator and can change it without notice', 'Lab time is shared with other programs'] },
+  echo: { why: 'Ground crews look up maintenance records, parts and fault history in three different systems, often from paper printouts.',
+    who: 'Ground crews and hangar supervisors.',
+    done: ['Records, parts and fault history are in one portal', 'Every hangar logs in with its own roles', 'A search returns results in under two seconds'],
+    risks: ['Pressure to ship fast leaves testing behind', 'Importing data from the old systems'] },
+};
+// What is left after the last sprint: Sprint 12's unfinished tickets, then work not started yet
+const BACKLOGS = {};
+function backlogOf(tid) {
+  if (BACKLOGS[tid]) return BACKLOGS[tid];
+  const P = PROJECTS[tid], r = rng(hash(`${tid}|backlog`)), pick = (a) => a[Math.floor(r() * a.length)], lastN2 = periods[periods.length - 1].n;
+  const words = { todo: 'Not started', doing: 'In progress', review: 'In review' };
+  const carried = sprintOf(tid, lastN2).tickets.filter((x) => x.col !== 'done').map((x) => ({ ...x, status: words[x.col], from: x.born }));
+  const later = [];
+  let num = 101 + periods.length * 20;
+  for (let k = 0; k < 9; k++) {
+    const roll = r(), type = roll < 0.6 ? 'story' : roll < 0.85 ? 'bug' : 'task', t = ticketTitle(tid, type, r);
+    later.push({ id: `${P.key}-${num++}`, type, title: t.title, part: t.part, points: pick([1, 2, 3, 3, 5, 5, 8]), status: 'Not started' });
+  }
+  return (BACKLOGS[tid] = [...carried, ...later]);
+}
+// An epic is one part of the project: points finished over all 12 sprints, against those plus what is still in the backlog
+function epicsOf(tid) {
+  const P = PROJECTS[tid], fin = {}, tot = {};
+  P.parts.forEach((x) => { fin[x] = 0; tot[x] = 0; });
+  periods.forEach((q) => sprintOf(tid, q.n).tickets.forEach((x) => { if (x.col === 'done' && x.points) { fin[x.part] += x.points; tot[x.part] += x.points; } }));
+  backlogOf(tid).forEach((x) => { tot[x.part] += x.points; });
+  return P.parts.map((x) => ({ name: x[0].toUpperCase() + x.slice(1), done: fin[x], total: tot[x] }));
+}
+const PTS = { id: 'points', name: 'Points', unit: 'points', decimals: 0, direction: 'higher', target: null, warn: null };
+
+/* ---------------------------------------------------------------- small helpers */
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mean = (a) => { const x = a.filter((v) => v != null && !Number.isNaN(v)); return x.length ? x.reduce((s, v) => s + v, 0) / x.length : null; };
+const kpiOf = (id) => KPIS.find((k) => k.id === id);
+const teamOf = (id) => CONFIG.teams.find((t) => t.id === id);
+const sectionOf = (id) => CONFIG.sections.find((s) => s.id === id);
+const sectionOfTeam = (teamId) => CONFIG.sections.find((s) => s.teams.includes(teamId));
+const byName = (a, b) => a.name.localeCompare(b.name);
+const teamsOf = (sec) => sec.teams.map(teamOf).sort(byName);          // alphabetical, never ranked
+const ALL_TEAMS = [...CONFIG.teams].sort(byName);
+const HEADLINE = KPIS.filter((k) => k.leadershipRank).sort((a, b) => a.leadershipRank - b.leadershipRank);
+// every board is built now, once and in sprint order, so each sprint's commitment number is set from its board before anything is drawn
+for (const t of CONFIG.teams) for (const p of periods) sprintOf(t.id, p.n);
+// The Overview starts on those three; anyone can change the set. A changed set travels in the link ("show") and is
+// remembered in this browser, so the Overview opens the same way next time. Always in the KPI list's own order.
+const DEFAULT_SHOW = KPIS.filter((k) => k.leadershipRank).map((k) => k.id);
+const showOf = (ids) => { const list = KPIS.filter((k) => ids.includes(k.id)).map((k) => k.id); return list.length ? list : DEFAULT_SHOW.slice(); };
+const isDefaultShow = (ids) => ids.length === DEFAULT_SHOW.length && ids.every((id, i) => id === DEFAULT_SHOW[i]);
+const SHOW_KEY = 'sweg-overview-kpis';
+const store = {
+  get() { try { return typeof document === 'undefined' ? null : window.localStorage.getItem(SHOW_KEY); } catch (e) { return null; } },
+  set(v) { try { if (typeof document === 'undefined') return; if (v) window.localStorage.setItem(SHOW_KEY, v); else window.localStorage.removeItem(SHOW_KEY); } catch (e) { /* storage is off: the link still carries the set */ } },
+};
+// several teams together: the plain average of the teams, per sprint
+const together = (kpi, teams) => periods.map((_, i) => mean(teams.map((t) => SERIES[t.id][kpi.id][i])));   // rounded only when shown
+const lastN = (arr, n) => arr.slice(-n);
+const prevN = (arr, n) => arr.slice(-2 * n, -n);
+function summary(kpi, vals, n) {
+  const c = mean(lastN(vals, n)), p = mean(prevN(vals, n));
+  return { cur: c == null ? null : round(c, kpi.decimals), prev: p == null ? null : round(p, kpi.decimals), rawCur: c, rawPrev: p, latest: vals[vals.length - 1], shown: lastN(vals, n) };
+}
+function fmt(kpi, v) {
+  if (v == null) return '—';
+  const s = Number(v).toFixed(kpi.decimals);
+  return kpi.unit === 'percent' ? `${s}%` : kpi.unit === 'days' ? `${s} days` : kpi.unit === 'hours' ? `${s} hrs` : kpi.unit === 'score' ? `${s} / 5` : kpi.unit === 'points' ? `${s} pts` : s;
+}
+const trim0 = (t) => String(t).replace(/\.0(?=\D|$)/, '');
+const tgt = (kpi) => trim0(fmt(kpi, kpi['target']));
+const bare = (kpi, v) => (v == null ? '—' : Number(v).toFixed(kpi.decimals));
+const unitWord = (kpi) => ({ percent: '%', days: 'days', hours: 'hrs', score: '/ 5', points: 'pts' }[kpi.unit] || '');
+// how far a number moved: days, hours, story points, or percentage points (never "pts" for a percentage); a 1 to 5 score is a bare number
+const fmtDelta = (kpi, d) => { const a = Math.abs(d).toFixed(kpi.decimals), one = Number(a) === 1; return kpi.unit === 'days' ? `${a} ${one ? 'day' : 'days'}` : kpi.unit === 'hours' ? `${a} ${one ? 'hr' : 'hrs'}` : kpi.unit === 'percent' ? `${a} percentage ${one ? 'point' : 'points'}` : kpi.unit === 'points' ? `${a} ${one ? 'pt' : 'pts'}` : a; };
+const tickFmt = (kpi, t) => { const s = String(+t.toFixed(2)); return kpi.unit === 'percent' ? `${s}%` : s; };
+const axisUnit = (kpi) => ({ days: 'days', hours: 'hrs', points: 'pts' }[kpi.unit] || '');   // written once above the numbers; a percentage carries its own sign
+
+const ST = {
+  ok: { key: 'ok', icon: '✓', word: 'On target' }, watch: { key: 'watch', icon: '!', word: 'At risk' },
+  off: { key: 'off', icon: '✕', word: 'Off target' }, ctx: { key: 'ctx', icon: 'i', word: 'For context' }, none: { key: 'none', icon: '–', word: 'No data' },
+};
+function statusOf(kpi, v) {
+  if (v == null) return ST.none;
+  if (kpi.target == null) return ST.ctx;
+  v = round(v, kpi.decimals || 0);   // the status of the number as it is shown
+  const hi = kpi.direction === 'higher';
+  if (hi ? v >= kpi.target : v <= kpi.target) return ST.ok;
+  if (hi ? v >= kpi.warn : v <= kpi.warn) return ST.watch;
+  return ST.off;
+}
+// the badge of each status, drawn here so it is the same on every page and in every browser
+const BADGE = {
+  ok: '<circle cx="7" cy="7" r="7" fill="#1f6b47"/><path d="M3.9 7.3 6.1 9.4 10.1 4.9" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  watch: '<path d="M7 1.4 13 12.4H1Z" fill="#9a6700" stroke="#9a6700" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 5.2v3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="7" cy="10.9" r="0.95" fill="#fff"/>',
+  off: '<rect x="0.5" y="0.5" width="13" height="13" rx="3" fill="#a8321f"/><path d="M4.6 4.6 9.4 9.4M9.4 4.6 4.6 9.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>',
+  ctx: '<circle cx="7" cy="7" r="7" fill="#6f695f"/><circle cx="7" cy="7" r="1.6" fill="#fff"/>',
+  none: '<circle cx="7" cy="7" r="7" fill="#6f695f"/><path d="M4.2 7h5.6" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>',
+};
+const badge = (st, size, cls) => `<svg${cls ? ` class="${cls}"` : ''} width="${size}" height="${size}" viewBox="0 0 14 14" aria-hidden="true">${BADGE[st.key]}</svg>`;
+const chip = (st) => `<span class="st st-${st.key}">${badge(st, 14)}${st.word}</span>`;
+const mark = (st) => `${badge(st, 13, 'sti')}<span class="sr"> ${st.word}</span>`;
+// a note about what happened in a sprint: a tick when it went well, an "i" otherwise (never a status badge)
+const noteMark = (tone, size = 14) => (tone === 'good' ? badge(ST.ok, size) : `<svg width="${size}" height="${size}" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="#8a6410"/><circle cx="7" cy="4" r="1.1" fill="#fff"/><path d="M7 6.4v4.3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>`);
+// The three zones, drawn the same way round for every KPI: off target on the left, on target on the right.
+// A number's place: 2/3 of the way along at its target, 1/3 at its warning level, further right the better it is.
+const wrn = (kpi) => trim0(fmt(kpi, kpi.warn));
+function zonePos(kpi, v, pad = 0.03) {
+  const raw = (2 - (v - kpi.target) / (kpi.warn - kpi.target)) / 3, st = statusOf(kpi, v);
+  const [a, b] = st === ST.ok ? [2 / 3, 1] : st === ST.watch ? [1 / 3, 2 / 3] : [0, 1 / 3];   // a number on a boundary stays inside its own zone
+  return Math.max(a + pad, Math.min(b - pad, raw));
+}
+const zoneWords = (kpi) => { const hi = kpi.direction === 'higher'; return `On target at ${tgt(kpi)} or ${hi ? 'more' : 'less'}, at risk ${hi ? 'down' : 'up'} to ${wrn(kpi)}, off target ${hi ? 'below' : 'above'} ${wrn(kpi)}`; };
+function meter(kpi, v, big) {
+  if (v == null || kpi.target == null || kpi.warn == null) return big ? '' : '<span class="zm zm-sm"></span>';
+  const track = `<span class="zm-track"><i></i><i></i><i></i><span class="zm-dot" style="left:${(zonePos(kpi, v, big ? 0.03 : 0.07) * 100).toFixed(1)}%"></span></span>`;
+  const key = statusOf(kpi, v).key;
+  if (!big) return `<span class="zm zm-sm" data-st="${key}" aria-hidden="true" title="${esc(zoneWords(kpi))}">${track}</span>`;
+  return `<div class="zm zm-lg" data-st="${key}" role="img" aria-label="${esc(`${fmt(kpi, v)}: ${statusOf(kpi, v).word}. ${zoneWords(kpi)}.`)}">`
+    + `<span class="zm-ticks" aria-hidden="true"><span style="left:33.33%">${esc(wrn(kpi))}</span><span style="left:66.67%">Target ${esc(tgt(kpi))}</span></span>${track}`
+    + `<span class="zm-names" aria-hidden="true">${[ST.off, ST.watch, ST.ok].map((st) => `<span>${st.word}</span>`).join('')}</span></div>`;
+}
+const statusKey = () => `<ul class="st-key" aria-label="What each status means"><li>${chip(ST.ok)}<span>meets its target</span></li><li>${chip(ST.watch)}<span>missed its target, still inside the warning level</span></li><li>${chip(ST.off)}<span>past the warning level</span></li></ul>`;
+function deltaHtml(kpi, s, n) {
+  if (s.cur == null) return '';
+  // every sprint in view: nothing earlier to compare with, so the words say which way the whole run is going
+  if (s.prev == null) { const t = s.shown ? trendInfo(kpi, s.shown) : null; return t ? `<span class="cs-tdelta ${t.cls}">${t.arrow} Over all ${n} sprints: ${t.text}</span>` : ''; }
+  const d = round(s.rawCur - s.rawPrev, kpi.decimals);   // from the unrounded averages, then rounded once
+  if (!d) return `<span class="cs-tdelta">No change from the previous ${n} sprints</span>`;
+  const good = kpi.direction === 'higher' ? d > 0 : d < 0;
+  return `<span class="cs-tdelta ${good ? 'good' : 'bad'}">${d > 0 ? '▲' : '▼'} ${fmtDelta(kpi, d)} ${good ? 'better' : 'worse'} than the previous ${n} sprints</span>`;
+}
+// a straight line through the points (least squares): the dotted trend line, and the words under a chart
+function linfit(vals) {
+  const pts = vals.map((v, i) => [i, v]).filter((p) => p[1] != null), n = pts.length;
+  if (n < 2) return null;
+  const sx = pts.reduce((a, p) => a + p[0], 0), sy = pts.reduce((a, p) => a + p[1], 0);
+  const sxx = pts.reduce((a, p) => a + p[0] * p[0], 0), sxy = pts.reduce((a, p) => a + p[0] * p[1], 0);
+  const den = n * sxx - sx * sx;
+  if (!den) return null;
+  const m = (n * sxy - sx * sy) / den;
+  return { m, b: (sy - m * sx) / n };
+}
+function trendInfo(kpi, vals) {
+  const f = linfit(vals);
+  if (!f) return null;
+  const change = f.m * (vals.length - 1), band = kpi.target != null ? Math.abs(kpi.target - kpi.warn) * 0.15 : Math.abs(mean(vals) || 1) * 0.05;
+  if (Math.abs(change) < band) return { cls: '', arrow: '→', text: 'holding steady' };
+  const good = kpi.direction === 'higher' ? change > 0 : change < 0;
+  return { cls: good ? 'good' : 'bad', arrow: change > 0 ? '↗' : '↘', text: `going ${change > 0 ? 'up' : 'down'}, getting ${good ? 'better' : 'worse'}` };
+}
+function trendWords(kpi, vals) { const t = trendInfo(kpi, vals); return t ? `<span class="cs-tdelta ${t.cls}">${t.arrow} Trend: ${t.text}</span>` : ''; }
+
+/* ---------------------------------------------------------------- the charts: each returns an SVG as text
+   A point or a column carries data-tip; a hover (or a tap) opens the box beside it. Every chart also has a
+   "View as table" under it, so nothing depends on a hover. */
+const px = (v) => v.toFixed(1);
+const tipAttr = (o) => ` data-tip="${esc(JSON.stringify(o))}"`;
+// a round scale that holds the values and the target. zero: the scale starts at 0 (columns always do)
+function scale(vals, kpi, zero) {
+  const xs = vals.filter((v) => v != null);
+  let lo = zero ? 0 : Math.min(...xs), hi = Math.max(...xs);
+  if (kpi.target != null) { lo = Math.min(lo, kpi.target); hi = Math.max(hi, kpi.target); }
+  const cap = kpi.unit === 'percent' ? 100 : kpi.unit === 'score' ? 5 : Infinity;
+  // a line's scale is never tighter than the gap between target and warning, so a small wobble is not drawn as a cliff
+  const least = !zero && kpi.target != null ? Math.abs(kpi.target - kpi.warn) * 1.5 : 0;
+  if (hi - lo < least) { const mid = (hi + lo) / 2; lo = mid - least / 2; hi = mid + least / 2; }
+  const span = (hi - lo) || Math.abs(hi) || 1;
+  if (!zero) lo -= span * 0.15;
+  hi += span * 0.15;
+  if (hi > cap) { if (!zero) lo -= hi - cap; hi = cap; }
+  lo = Math.max(0, lo);
+  const raw = (hi - lo) / 4 || 1, p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].find((k) => k * p >= raw - 1e-9) * p;
+  const a = Math.floor(lo / step + 1e-9) * step;
+  let b = Math.ceil(hi / step - 1e-9) * step;
+  if (b > cap) b = cap;
+  if (b <= a) b = a + step;
+  const ticks = [];
+  for (let t = a; t <= b + 1e-9; t += step) ticks.push(+t.toFixed(6));
+  return { lo: a, hi: b, ticks };
+}
+const gridOf = (sc, kpi, y, x0, x1) => (axisUnit(kpi) ? `<text class="yunit" x="${x0 - 8}" y="${px(y(sc.hi) - 13)}" text-anchor="end">${axisUnit(kpi)}</text>` : '') + sc.ticks.map((t) => `<line class="grid" x1="${x0}" x2="${x1}" y1="${px(y(t))}" y2="${px(y(t))}"/><text class="ylab" x="${x0 - 8}" y="${px(y(t) + 4)}" text-anchor="end">${tickFmt(kpi, t)}</text>`).join('');
+const targetOf = (kpi, y, x0, x1) => {
+  if (kpi.target == null) return '';
+  const t = `Target ${tgt(kpi)}`, tw = t.length * 6.3;
+  return `<line class="tgt" x1="${x0}" x2="${x1}" y1="${px(y(kpi.target))}" y2="${px(y(kpi.target))}"/><line class="tgt" x1="${px(x1 - tw - 28)}" x2="${px(x1 - tw - 6)}" y1="9" y2="9"/><text class="tgtlab" x="${x1}" y="13" text-anchor="end">${esc(t)}</text>`;
+};
+// the warning level as a line, where the chart's scale reaches it: past this line a number is off target
+const warnOf = (kpi, y, sc, x0, x1) => (kpi.warn != null && kpi.warn >= sc.lo && kpi.warn <= sc.hi ? `<line class="wrn" x1="${x0}" x2="${x1}" y1="${px(y(kpi.warn))}" y2="${px(y(kpi.warn))}"/>` : '');
+const trendOf = (vals, x, y, sc) => {
+  const f = linfit(vals);
+  if (!f) return '';
+  let a = 0, b = vals.length - 1;
+  if (Math.abs(f.m) > 1e-12) { const t1 = (sc.lo - f.b) / f.m, t2 = (sc.hi - f.b) / f.m; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); }
+  else if (f.b < sc.lo || f.b > sc.hi) return '';
+  if (b <= a) return '';
+  const at = (t) => f.b + f.m * t;
+  return `<line class="trend" x1="${px(x(a))}" y1="${px(y(at(a)))}" x2="${px(x(b))}" y2="${px(y(at(b)))}"/>`;
+};
+
+// A line per series over the sprints. One series: its area, a dotted trend line. Several: a dash pattern each and
+// the name at the line's end.   o: { kpi, pers, series: [{ name, short, color, dash, vals }], label, height }
+function lineSvg(w, o) {
+  const kpi = o.kpi, n = o.pers.length, multi = o.series.length > 1;
+  const W = Math.max(w, 300), H = o.height || 240, padL = 46, padR = multi ? 72 : 18, padT = 30, padB = 28;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const sc = scale(o.series.flatMap((s) => s.vals), kpi, !!o.zero);
+  const x = (i) => padL + (n > 1 ? (i / (n - 1)) * iw : iw / 2);
+  const y = (v) => padT + ih - ((v - sc.lo) / (sc.hi - sc.lo)) * ih;
+  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 48))));
+  const path = (vals) => { let d = '', pen = false; vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${px(x(i))},${px(y(v))} `; pen = true; }); return d.trim(); };
+  let s = `<svg class="cs-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">`;
+  s += gridOf(sc, kpi, y, padL, W - padR) + targetOf(kpi, y, padL, W - padR);
+  if (!multi) {
+    const v = o.series[0].vals;
+    if (v.every((q) => q != null) && n > 1) s += `<path class="area" d="${path(v)} L${px(x(n - 1))},${px(y(sc.lo))} L${px(x(0))},${px(y(sc.lo))} Z"/>`;
+    s += trendOf(v, x, y, sc);
+  }
+  for (const sr of o.series) s += `<path class="line" d="${path(sr.vals)}" stroke="${sr.color}"${sr.dash ? ` stroke-dasharray="${sr.dash}"` : ''}/>`;
+  if (multi) {
+    // the names at the ends, moved apart where two lines finish close together
+    const ends = o.series.map((sr) => ({ sr, y: y(sr.vals[n - 1]) })).filter((e) => !Number.isNaN(e.y)).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+    for (const e of ends) s += `<text class="endlab" x="${px(x(n - 1) + 9)}" y="${px(e.y + 4)}" fill="${e.sr.color}">${esc(e.sr.short || e.sr.name)}</text>`;
+  }
+  const slotW = n > 1 ? iw / (n - 1) : 40;
+  o.pers.forEach((p, i) => {
+    const tip = multi
+      ? { h: `${p.label} · ${p.dates}`, rows: o.series.map((sr) => [sr.color, sr.name, fmt(kpi, sr.vals[i])]), n: kpi.target != null ? `Target ${tgt(kpi)}` : '' }
+      : { h: `${p.label} · ${p.dates}`, v: fmt(kpi, o.series[0].vals[i]), n: kpi.target != null ? `Target ${tgt(kpi)} · ${statusOf(kpi, o.series[0].vals[i]).word}` : '' };
+    const L = o.link ? o.link(i) : null;
+    if (L) tip.go = o.go || `Click to open ${p.label}`;
+    s += `${L ? `<a class="ptl" href="${L}" tabindex="-1">` : ''}<g class="pt"${tipAttr(tip)}><rect class="hit" x="${px(x(i) - slotW / 2)}" y="0" width="${px(slotW)}" height="${H}"/><line class="guide" x1="${px(x(i))}" x2="${px(x(i))}" y1="${padT}" y2="${padT + ih}"/>`;
+    for (const sr of o.series) if (sr.vals[i] != null) s += `<circle class="dot" cx="${px(x(i))}" cy="${px(y(sr.vals[i]))}" r="${!multi && i === n - 1 ? 4.5 : 3}" fill="${sr.color}"/>`;
+    if ((n - 1 - i) % every === 0) s += `<text class="xlab" x="${px(x(i))}" y="${H - 8}" text-anchor="middle">${p.short}</text>`;
+    s += `</g>${L ? '</a>' : ''}`;
+  });
+  return s + `</svg>`;
+}
+
+// One column per sprint, from zero, in one colour. The target is the dashed line; the dotted line is the trend.
+//   o: { kpi, pers, vals, color, label, height }
+function columnsSvg(w, o) {
+  const kpi = o.kpi, n = o.pers.length;
+  const W = Math.max(w, 280), H = o.height || 196, padL = 46, padR = 14, padT = 36, padB = 26;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const sc = scale(o.vals, kpi, true);
+  const slot = iw / n, bw = Math.max(3, Math.min(46, slot * 0.6));
+  const cx = (i) => padL + i * slot + slot / 2;
+  const y = (v) => padT + ih - ((v - sc.lo) / (sc.hi - sc.lo)) * ih;
+  const texts = o.vals.map((v) => bare(kpi, v)), room = Math.max(...texts.map((t) => t.length)) * 6.6 + 8 <= slot;
+  const every = Math.max(1, Math.ceil(34 / slot));
+  let s = `<svg class="cs-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">`, tops = '';
+  s += gridOf(sc, kpi, y, padL, W - padR);
+  o.pers.forEach((p, i) => {
+    const v = o.vals[i];
+    const tip = { h: `${p.label} · ${p.dates}`, v: fmt(kpi, v), n: kpi.target != null ? `Target ${tgt(kpi)} · ${statusOf(kpi, v).word}` : (o.tipNote || '') };
+    const L = o.link ? o.link(i) : null;
+    if (L) tip.go = o.go || `Click to open ${p.label}`;
+    s += `${L ? `<a class="ptl" href="${L}" tabindex="-1">` : ''}<g class="pt"${tipAttr(tip)}><rect class="hit" x="${px(padL + i * slot)}" y="0" width="${px(slot)}" height="${H}"/>`;
+    if (v != null) s += `<rect class="b" x="${px(cx(i) - bw / 2)}" y="${px(y(v))}" width="${px(bw)}" height="${px(Math.max(1, y(sc.lo) - y(v)))}" rx="${bw > 6 ? 2 : 0}" fill="${o.color || '#14297a'}" style="animation-delay:${i * 12}ms"/>`;
+    if (v != null && room) tops += `<text class="top" x="${px(cx(i))}" y="${px(y(v) - 5)}" text-anchor="middle">${texts[i]}</text>`;
+    if ((n - 1 - i) % every === 0) s += `<text class="xlab" x="${px(cx(i))}" y="${H - 8}" text-anchor="middle">${p.short}</text>`;
+    s += `</g>${L ? '</a>' : ''}`;
+  });
+  s += (o.warn ? warnOf(kpi, y, sc, padL, W - padR) : '') + targetOf(kpi, y, padL, W - padR) + trendOf(o.vals, cx, y, sc) + `<g pointer-events="none">${tops}</g>`;
+  return s + `</svg>`;
+}
+
+// A small chart for a grid of them: the line over its soft area, the target, a dot and a name under every sprint
+// (every other sprint when they would crowd), and a hover box for each.   o: { kpi, pers, vals, height }
+function miniSvg(w, o) {
+  const kpi = o.kpi, n = o.vals.length, W = Math.max(w, 110), H = o.height || 96, padL = 11, padR = 13, padT = 7, padB = 19;
+  const iw = W - padL - padR, ih = H - padT - padB, sc = scale(o.vals, kpi, false);
+  const x = (i) => padL + (n > 1 ? (i / (n - 1)) * iw : iw / 2), y = (v) => padT + ih - ((v - sc.lo) / (sc.hi - sc.lo)) * ih;
+  let d = '', pen = false;
+  o.vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${px(x(i))},${px(y(v))} `; pen = true; });
+  let s = `<svg class="cs-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+  if (n > 1 && o.vals.every((v) => v != null)) s += `<path class="area" d="${d.trim()} L${px(x(n - 1))},${px(y(sc.lo))} L${px(x(0))},${px(y(sc.lo))} Z"/>`;
+  if (kpi.target != null) s += `<line class="tgt" x1="${padL}" x2="${W - padR}" y1="${px(y(kpi.target))}" y2="${px(y(kpi.target))}"/>`;
+  s += `<path class="line" d="${d.trim()}" stroke="#14297a"/>`;
+  const lastV = o.vals[n - 1];
+  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 27)))), slotW = n > 1 ? iw / (n - 1) : iw;
+  o.pers.forEach((p, i) => {
+    const v = o.vals[i], tip = { h: `${p.label} · ${p.dates}`, v: fmt(kpi, v), n: kpi.target != null ? `Target ${tgt(kpi)} · ${statusOf(kpi, v).word}` : '' };
+    s += `<g class="pt"${tipAttr(tip)}><rect class="hit" x="${px(x(i) - slotW / 2)}" y="0" width="${px(slotW)}" height="${H}"/>`;
+    if (v != null && i < n - 1) s += `<circle cx="${px(x(i))}" cy="${px(y(v))}" r="2.3" fill="#14297a"/>`;
+    if ((n - 1 - i) % every === 0) s += `<text class="xlab" x="${px(x(i))}" y="${H - 4}" text-anchor="middle">${p.short}</text>`;
+    s += `</g>`;
+  });
+  if (lastV != null) s += `<circle class="dot" cx="${px(x(n - 1))}" cy="${px(y(lastV))}" r="4" fill="#14297a" pointer-events="none"/>`;
+  return s + `</svg>`;
+}
+
+// Columns in blocks: a sprint is a block, a team is a column in it, with one clear line between a sprint and the
+// next. A letter under each column names its team, so the colour is not the only cue.
+//   o: { kpi, blocks: [{ label, dates, cols: [{ name, short, value, color }] }], label, height }
+function groupedSvg(w, o) {
+  const kpi = o.kpi, nb = o.blocks.length, nc = o.blocks[0].cols.length;
+  const H = o.height || 264, padL = 46, padR = 14, padT = 36, padB = 46, gap = Math.max(12, Math.min(26, w / 50));
+  const W = Math.max(w, 300, padL + padR + nb * (nc * 15 + gap));   // narrower than this and the chart scrolls sideways
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const u = (iw - gap * nb) / (nb * nc), bw = Math.max(3, u * 0.7);
+  const sc = scale(o.blocks.flatMap((b) => b.cols.map((c) => c.value)), kpi, true);
+  const y = (v) => padT + ih - ((v - sc.lo) / (sc.hi - sc.lo)) * ih;
+  const bx = (bi) => padL + gap / 2 + bi * (nc * u + gap);
+  const room = Math.max(...o.blocks.flatMap((b) => b.cols.map((c) => bare(kpi, c.value).length))) * 6.4 + 4 <= u;
+  let s = `<svg class="cs-svg${W > w ? ' wide' : ''}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">`, tops = '';
+  s += gridOf(sc, kpi, y, padL, W - padR);
+  o.blocks.forEach((b, bi) => {
+    const x0 = bx(bi);
+    if (bi) s += `<line class="div" x1="${px(x0 - gap / 2)}" x2="${px(x0 - gap / 2)}" y1="${padT}" y2="${H - 6}"/>`;
+    const tip = { h: `${b.label} · ${b.dates}`, rows: b.cols.map((c) => [c.color, c.name, fmt(kpi, c.value)]), n: kpi.target != null ? `Target ${tgt(kpi)}` : '' };
+    const BL = o.blockLink ? o.blockLink(bi) : null;
+    if (o.colLink) tip.go = 'Click a column to open that team’s sprint';
+    s += `<g class="pt"${tipAttr(tip)}>${BL ? `<a class="ptl" href="${BL}" tabindex="-1">` : ''}<rect class="hit" x="${px(x0 - gap / 2)}" y="0" width="${px(nc * u + gap)}" height="${H}"/>${BL ? '</a>' : ''}`;
+    b.cols.forEach((c, i) => {
+      const cx = x0 + i * u + u / 2;
+      const CL = o.colLink ? o.colLink(bi, i) : null;
+      if (c.value != null) s += `${CL ? `<a class="ptl" href="${CL}" tabindex="-1">` : ''}<rect class="b" x="${px(cx - bw / 2)}" y="${px(y(c.value))}" width="${px(bw)}" height="${px(Math.max(1, y(sc.lo) - y(c.value)))}" rx="${bw > 6 ? 2 : 0}" fill="${c.color}" style="animation-delay:${(bi * nc + i) * 8}ms"/>${CL ? '</a>' : ''}`;
+      if (c.value != null && room) tops += `<text class="top" x="${px(cx)}" y="${px(y(c.value) - 5)}" text-anchor="middle">${bare(kpi, c.value)}</text>`;
+      if (u >= 11) s += `<text class="clab" x="${px(cx)}" y="${H - 30}" text-anchor="middle">${esc(c.short[0])}</text>`;
+    });
+    s += `<text class="blab" x="${px(x0 + (nc * u) / 2)}" y="${H - 10}" text-anchor="middle">${nc * u > 62 ? esc(b.label) : esc(b.short)}</text></g>`;
+  });
+  s += targetOf(kpi, y, padL, W - padR) + `<g pointer-events="none">${tops}</g>`;
+  return s + `</svg>`;
+}
+
+// a small line for a tile or a table cell: the shape of the trend, nothing else
+function sparkSvg(vals, kpi, w = 92, h = 30) {
+  const xs = vals.filter((v) => v != null);
+  if (xs.length < 2) return '';
+  let lo = Math.min(...xs), hi = Math.max(...xs);
+  const least = kpi && kpi.target != null ? Math.abs(kpi.target - kpi.warn) : 0;   // never tighter than the target-to-warning gap
+  if (hi - lo < least) { const mid = (hi + lo) / 2; lo = mid - least / 2; hi = mid + least / 2; }
+  const sp = (hi - lo) || 1, n = vals.length;
+  const x = (i) => 4 + (i / (n - 1)) * (w - 8), y = (v) => h - 4 - ((v - lo) / sp) * (h - 8);
+  return `<svg class="cs-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${vals.map((v, i) => (v == null ? '' : `${px(x(i))},${px(y(v))}`)).join(' ')}"/><circle cx="${px(x(n - 1))}" cy="${px(y(vals[n - 1]))}" r="3"/></svg>`;
+}
+
+// rows with bars, in the order given (alphabetical). The small upright mark on each track is the target.
+//   rows: [{ label, sub, value, color, href }]
+function barsHtml(kpi, rows) {
+  const top = kpi.unit === 'percent' ? 100 : kpi.unit === 'score' ? 5 : Math.max(...rows.map((r) => r.value || 0), kpi.target || 0) * 1.15 || 1;
+  return `<div class="chart">${rows.map((r) => {
+    const st = statusOf(kpi, r.value);
+    return `${r.href ? `<a class="bar" href="${r.href}">` : '<div class="bar">'}<span class="bl">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>`
+      + `<span class="bt"><span class="bf" style="width:${Math.max(1.5, ((r.value || 0) / top) * 100).toFixed(1)}%;background:${r.color}"></span>${kpi.target != null ? `<i class="tg" style="left:${((kpi.target / top) * 100).toFixed(1)}%"></i>` : ''}</span>`
+      + `<span class="bv">${esc(fmt(kpi, r.value))}${mark(st)}</span>${r.href ? '</a>' : '</div>'}`;
+  }).join('')}</div>`;
+}
+
+/* ---------------------------------------------------------------- the page: state, links, shared pieces */
+let state = {};
+let SLOTS = [];
+let TITLE = '';   // each page names itself for the browser tab and screen readers
+const slot = (fn) => { SLOTS.push(fn); return `<div class="cs-slot" data-c="${SLOTS.length - 1}"></div>`; };
+// Three tabs. Overview: every team, or the teams of one section. Teams: one team, every KPI. KPIs: one KPI, every team.
+// The KPI definitions page is linked from the foot of every page.
+const VIEWS = [['overview', 'Overview'], ['team', 'Teams'], ['project', 'Projects'], ['kpi', 'KPIs']];
+const PAGES = ['overview', 'team', 'kpi', 'guide', 'sprint', 'project', 'backlog'];
+const ALIAS = { leadership: 'overview', manager: 'overview', framework: 'guide' };   // links to the first version's views still open
+function parse(hashStr) {
+  const h = String(hashStr || '').replace(/^#\/?/, ''), [path, q = ''] = h.split('?'), sp = new URLSearchParams(q), [v0, arg] = path.split('/');
+  const v = ALIAS[v0] || v0, view = PAGES.includes(v) ? v : 'overview';
+  const range = CONFIG.ranges.includes(+sp.get('range')) ? +sp.get('range') : CONFIG.defaultRange;
+  const kid = (view === 'kpi' ? arg : null) || sp.get('kpi'), sn = +(view === 'sprint' ? arg : sp.get('sprint'));
+  const sc = sp.get('scope') || (v0 === 'manager' ? sp.get('section') || CONFIG.sections[0].id : 'all');
+  return {
+    view, range,
+    kpi: kpiOf(kid) ? kid : HEADLINE[0].id,
+    scope: sectionOf(sc) ? sc : 'all',
+    show: showOf(String((sp.has('show') ? sp.get('show') : store.get()) || '').split('.')),
+    team: teamOf(sp.get('team')) ? sp.get('team') : ALL_TEAMS[0].id,
+    sprint: periods.some((p) => p.n === sn) ? sn : periods[periods.length - 1].n,
+    // a sprint page belongs to one team (its board), or without one shows that sprint for every team in the scope
+    sprintTeam: view === 'sprint' && teamOf(sp.get('board')) ? sp.get('board') : null,
+    // a link to a sprint or a team that does not exist: the page shows the closest one and says so
+    bad: (view === 'sprint' && !!arg && !periods.some((p) => p.n === sn)) || (sp.has('board') && !teamOf(sp.get('board'))) || (sp.has('team') && !teamOf(sp.get('team'))),
+  };
+}
+function href(view, over = {}) {
+  const s = { ...state, ...over }, sp = new URLSearchParams();
+  // every link carries the KPI, scope and team in view, so moving between tabs never forgets a choice
+  if (view !== 'kpi' && s.kpi !== HEADLINE[0].id) sp.set('kpi', s.kpi);
+  if (s.scope !== 'all') sp.set('scope', s.scope);
+  // the team in view always travels; a project's team is always written out; a sprint board names its owner in "board"
+  if (view === 'project' || view === 'backlog' || s.team !== ALL_TEAMS[0].id) sp.set('team', s.team);
+  if (view === 'sprint' && s.sprintTeam) sp.set('board', s.sprintTeam);
+  if (s.range !== CONFIG.defaultRange) sp.set('range', s.range);
+  if (!isDefaultShow(s.show)) sp.set('show', s.show.join('.'));
+  const q = sp.toString();
+  return `#/${view}${view === 'kpi' ? '/' + s.kpi : view === 'sprint' ? '/' + s.sprint : ''}${q ? '?' + q : ''}`;
+}
+// a team's sprint board (it also becomes the team in view), or with no team that sprint for every team in the scope
+const sprintHref = (n, teamId, over = {}) => href('sprint', { sprint: n, sprintTeam: teamId || null, ...(teamId ? { team: teamId } : {}), ...over });
+const projectHref = (teamId) => href('project', { team: teamId });
+const backlogHref = (teamId) => href('backlog', { team: teamId });
+const pers = () => lastN(periods, state.range);
+const allIn = (n) => n >= periods.length;
+const spanName = (n) => (allIn(n) ? `all ${n} sprints` : `the last ${n} sprints`);
+const SpanName = (n) => (allIn(n) ? `All ${n} sprints` : `Last ${n} sprints`);
+const nTeams = (n) => `${n} ${n === 1 ? 'team' : 'teams'}`;
+// a link to one section's Overview. It also moves the Teams tab to one of that section's teams, unless the team in view is already in it
+const scopeHref = (s) => href('overview', { scope: s.id, team: s.teams.includes(state.team) || !s.teams.length ? state.team : teamsOf(s)[0].id });
+const spanWords = () => { const p = pers(); return `Sprints ${p[0].n} to ${p[p.length - 1].n} · ${p[0].dates.split(' – ')[0]} – ${p[p.length - 1].dates.split(' – ')[1]}, ${p[p.length - 1].end.getFullYear()}`; };
+const rangeCtl = () => `<div class="seg" role="group" aria-label="Time range">${CONFIG.ranges.map((r) => `<a data-k="range-${r}" href="${href(state.view, { range: r })}"${r === state.range ? ' aria-current="true"' : ''}>${SpanName(r)}</a>`).join('')}</div>`;
+const CHEV = `<svg class="dd-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const TICK = `<svg class="dd-tick" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// The page title is the picker: a button that opens a list of links.   groups: [{ label, options: [{ text, sub, href, on }] }]
+function picker(id, label, current, groups) {
+  const opt = (o) => `<a class="dd-opt" role="option" aria-selected="${o.on ? 'true' : 'false'}" tabindex="-1" href="${o.href}"><span class="dd-t">${esc(o.text)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>${o.on ? TICK : ''}</a>`;
+  return `<div class="dd" data-dd="${id}"><h1><button type="button" class="dd-btn" id="dd-${id}" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)}: ${esc(current)}"><span>${esc(current)}</span>${CHEV}</button></h1>`
+    + `<div class="dd-menu" role="listbox" aria-label="${esc(label)}" hidden>`
+    + groups.map((g) => (g.label ? `<div role="group" aria-label="${esc(g.label)}"><div class="dd-group" aria-hidden="true">${esc(g.label)}</div>${g.options.map(opt).join('')}</div>` : g.options.map(opt).join(''))).join('')
+    + `</div></div>`;
+}
+// range: true for the time range control, false for nothing, or other controls to sit in its place
+const head = (titleHtml, sub, range = true) => `<div class="pg-head"><div class="pg-row">${titleHtml}${range === true ? rangeCtl() : range || ''}</div><p class="cs-sub">${sub}</p></div>`;
+const KEY = {
+  line: (c, dash, t) => `<li><svg width="26" height="8" aria-hidden="true"><line x1="1" x2="25" y1="4" y2="4" stroke="${c}" stroke-width="2.25"${dash ? ` stroke-dasharray="${dash}"` : ''}/></svg>${esc(t)}</li>`,
+  box: (c, t) => `<li><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" fill="${c}"/></svg>${esc(t)}</li>`,
+};
+const keyTarget = KEY.line('#8a6410', '6 4', 'Target');
+// vals and zero: the numbers and the kind of scale of the chart the legend sits under; no line in the chart, no entry here
+const keyWarn = (kpi, vals, zero) => { if (kpi.warn == null) return ''; const sc = scale(vals, kpi, zero); return kpi.warn < sc.lo || kpi.warn > sc.hi ? '' : KEY.line('#a8321f', '9 3 2 3', `Off target ${kpi.direction === 'higher' ? 'below' : 'above'} ${wrn(kpi)}`); };
+const keyTrend = KEY.line('#3b3833', '2 4', 'Trend');
+// the numbers behind a chart, as a table anyone can open
+// link: a sprint's page, so the table opens sprints the same way the chart does; cellLink: a page for one cell
+// (a team's board); first: the first column's heading
+function numbers(kpi, ps, rows, link, first = 'Sprint', cellLink = null) {
+  return `<details class="cs-nums"><summary>View as table</summary><div class="cs-scroll"><table><thead><tr><th scope="col">${first}</th><th scope="col">${first === 'Sprint' ? 'Dates' : 'Date'}</th>${rows.map((r) => `<th scope="col">${esc(r.name)}</th>`).join('')}</tr></thead><tbody>`
+    + ps.map((p, i) => `<tr><th scope="row">${link ? `<a href="${link(p)}">${p.label}</a>` : p.label}</th><td>${p.dates}</td>${rows.map((r, ri) => { const v = esc(fmt(kpi, r.vals[i])); return `<td class="num">${cellLink ? `<a href="${cellLink(p, ri)}">${v}</a>` : v}${rows.length === 1 ? mark(statusOf(kpi, r.vals[i])) : ''}</td>`; }).join('')}</tr>`).join('')
+    + `</tbody></table></div></details>`;
+}
+// a tile: its label, the big number, the shape of its trend, its status, the change
+function tile(kpi, vals, o = {}) {
+  const n = state.range, s = summary(kpi, vals, n);
+  return `<div class="cs-tile${o.hero ? ' hero' : ''}"><span class="lab">${esc(o.label || kpi.name)}</span>`
+    + `<div class="cs-tile-row"><b>${bare(kpi, s.cur)}<u>${unitWord(kpi)}</u></b>${sparkSvg(lastN(vals, n), kpi)}</div>`
+    + `<span class="kn">${SpanName(n)} · Target ${esc(tgt(kpi))}</span>`
+    + `<span class="meta">${chip(statusOf(kpi, s.cur))}${deltaHtml(kpi, s, n)}</span></div>`;
+}
+
+/* ---------------------------------------------------------------- Overview: every team, or the teams of one section */
+function viewOverview() {
+  const n = state.range, ps = pers(), sec = state.scope === 'all' ? null : sectionOf(state.scope);
+  const teams = sec ? teamsOf(sec) : ALL_TEAMS, secs = sec ? [sec] : CONFIG.sections;
+  const scopes = [{ text: 'All teams', sub: `${nTeams(ALL_TEAMS.length)} in ${CONFIG.sections.length} sections`, href: href('overview', { scope: 'all' }), on: !sec },
+    ...CONFIG.sections.map((s) => ({ text: s.name, sub: teamsOf(s).map((t) => t.name).join(', '), href: scopeHref(s), on: !!sec && s.id === sec.id }))];
+  // under the title: who is in view. Every section is spelled out with its teams, so "Section A" is never a bare name.
+  const who = (s) => `${esc(s.name)}: ${teamsOf(s).map((t) => esc(t.short)).join(', ')}`;
+  TITLE = `Overview · ${sec ? sec.name : 'All teams'}`;
+  let h = head(picker('scope', 'Showing', sec ? sec.name : 'All teams', [{ options: scopes }]),
+    `${sec ? `${nTeams(teams.length)} · ${teams.map((t) => esc(t.name)).join(', ')}` : `${nTeams(teams.length)} in ${secs.length} sections · ${secs.map(who).join(' · ')}`} · ${spanWords()}`);
+  // a card for each chosen KPI (to begin with, the three leadership asked for). Each card says what the number counts, places
+  // the number in its three zones, and draws its line plain: one colour, the target, the trend.
+  const shown = state.show.map(kpiOf), one = shown.length === 1, std = isDefaultShow(state.show);
+  h += `<details class="ov-edit"><summary data-k="ov-edit"><span class="ov-count">Showing <b>${shown.length} of ${KPIS.length}</b> KPIs</span><span class="ov-btn">Choose KPIs${CHEV}</span></summary>`
+    + `<div class="ov-panel"><fieldset><legend class="sr">KPIs shown on the Overview</legend>`
+    + CONFIG.categories.map((c) => { const ks = KPIS.filter((k) => k.category === c.id); return ks.length ? `<div class="ov-group"><span class="ov-cat">${esc(c.label)}</span>${ks.map((k) => { const on = state.show.includes(k.id); return `<label class="ov-opt"><input type="checkbox" data-show="${k.id}" data-k="show-${k.id}"${on ? ' checked' : ''}${on && one ? ' disabled' : ''}>${esc(k.name)}</label>`; }).join('')}</div>` : ''; }).join('')
+    + `</fieldset><p class="ov-actions"><button type="button" data-show-set="default" data-k="show-default"${std ? ' aria-disabled="true"' : ''}>Back to the ${DEFAULT_SHOW.length} leadership KPIs</button><button type="button" data-show-set="all" data-k="show-all"${shown.length === KPIS.length ? ' aria-disabled="true"' : ''}>Show all ${KPIS.length}</button>${one ? '<span>At least one KPI stays on.</span>' : ''}</p></div></details>`;
+  h += `<div class="hl-grid" style="--n:${Math.min(3, shown.length)}">${shown.map((k) => {
+    const vals = together(k, teams), s = summary(k, vals, n), line = lastN(vals, n);
+    return `<section class="cs-chartcard hl"><p class="hl-eye">${esc((CONFIG.categories.find((c) => c.id === k.category) || {}).label || '')} <span>· average of ${nTeams(teams.length)}</span></p>`
+      + `<header><h2><a href="${href('kpi', { kpi: k.id })}">${esc(k.name)}</a></h2></header>`
+      + `<div class="hl-top"><b class="hl-num">${bare(k, s.cur)}<u>${unitWord(k)}</u></b>${READS[k.id] ? `<span class="hl-reads">${esc(READS[k.id])}</span>` : ''}</div>`
+      + `<p class="hl-meta">${chip(statusOf(k, s.cur))}${deltaHtml(k, s, n)}</p>`
+      + (() => { const tc = [ST.ok, ST.watch, ST.off].map((st) => teams.filter((t) => statusOf(k, summary(k, SERIES[t.id][k.id], n).cur) === st).length); return `<p class="hl-teams">${tc[0]} of ${nTeams(teams.length)} on target · ${tc[1]} at risk · ${tc[2]} off target</p>`; })()
+      + meter(k, s.cur, true)
+      + slot((w) => lineSvg(w, { kpi: k, pers: ps, link: (i) => sprintHref(ps[i].n, null), series: [{ name: 'Average', color: '#14297a', vals: line }], label: `${k.name}, average of ${nTeams(teams.length)}, sprint by sprint`, height: 172 }))
+      + numbers(k, ps, [{ name: 'Average', vals: line }], (p) => sprintHref(p.n, null)) + `</section>`;
+  }).join('')}</div><p class="cs-hint">Click a sprint on any chart to see that sprint for every team.</p>`;
+  // each team: the same KPIs as the cards, each with its status. The more columns, the less each one carries:
+  // up to three have the shape of the trend too, up to five the status in words, past that the status as its mark.
+  const wide = shown.length <= 3, words = shown.length <= 5;
+  const cell = (k, vals) => { const q = summary(k, vals, n), st = statusOf(k, q.cur); return `<td data-label="${esc(k.name)}"><span class="cell"><b>${esc(fmt(k, q.cur))}${words ? '' : mark(st)}</b>${words ? chip(st) : ''}${wide ? sparkSvg(lastN(vals, n), k, 76, 24) : ''}<span class="sr">, trend ${(trendInfo(k, lastN(vals, n)) || { text: 'not known' }).text}</span></span></td>`; };
+  h += `<section class="cs-chartcard"><header><h2>Teams<span>average of ${spanName(n)}</span></h2></header><div class="cs-scroll"><table class="ov-table"><thead><tr><th scope="col">Team</th>${shown.map((k) => `<th scope="col"><a href="${href('kpi', { kpi: k.id })}"${words ? '' : ` title="${esc(k.name)}" aria-label="${esc(k.name)}"`}>${esc(words ? k.name : k.short)}</a>${k.target != null ? `<span class="th-tgt">Target ${esc(tgt(k))}</span>` : ''}</th>`).join('')}</tr></thead>`;
+  for (const s2 of secs) {
+    h += `<tbody>${sec ? '' : `<tr class="sec"><th scope="rowgroup" colspan="${shown.length + 1}"><a href="${scopeHref(s2)}">${esc(s2.name)}</a> · ${nTeams(s2.teams.length)}</th></tr>`}`;
+    for (const t of teamsOf(s2)) h += `<tr><th scope="row"><a href="${href('team', { team: t.id })}">${esc(t.name)}</a><small><a href="${projectHref(t.id)}">${esc(PROJECTS[t.id].name)}</a></small></th>${shown.map((k) => cell(k, SERIES[t.id][k.id])).join('')}</tr>`;
+    h += `</tbody>`;
+  }
+  h += `</table></div></section>`;
+  return h;
+}
+
+/* ---------------------------------------------------------------- Teams: one team. Every KPI in a list, the chosen one's chart beside it */
+function viewTeam() {
+  const n = state.range, ps = pers(), t = teamOf(state.team), sec = sectionOfTeam(t.id), k = kpiOf(state.kpi);
+  // picking a team in another section moves a section-wide view to that team's section
+  const groups = CONFIG.sections.map((s) => ({ label: s.name, options: teamsOf(s).map((x) => ({ text: x.name, sub: x.project, href: href('team', { team: x.id, scope: state.scope === 'all' ? 'all' : s.id }), on: x.id === t.id })) }));
+  const mates = sec ? teamsOf(sec).filter((x) => x.id !== t.id).map((x) => esc(x.short)) : [];
+  TITLE = t.name;
+  let h = head(picker('team', 'Team', t.name, groups), `Project <a href="${projectHref(t.id)}">${esc(PROJECTS[t.id].name)}</a>${sec ? ` · <a href="${scopeHref(sec)}">${esc(sec.name)}</a>${mates.length ? `, with ${mates.join(' and ')}` : ''}` : ''} · ${spanWords()}`);
+  // every KPI of this team: its average, where that sits in the three zones, its status
+  const rows = KPIS.map((x) => { const v = SERIES[t.id][x.id], q = summary(x, v, n); return { x, v, q, st: statusOf(x, q.cur) }; });
+  const tally = [ST.ok, ST.watch, ST.off].map((st) => [st, rows.filter((r) => r.st === st).length]);
+  const count = `<span><strong>${tally[0][1]}</strong> on target · ${tally[1][1]} at risk · ${tally[2][1]} off target</span><span class="kl-cells" aria-hidden="true">${tally.map(([st, c]) => `<i class="c-${st.key}"></i>`.repeat(c)).join('')}</span>`;
+  h += `<div class="md"><section class="cs-chartcard kl"><header><h2>All KPIs<span>average of ${spanName(n)}</span></h2><span class="kl-count">${count}</span></header>`
+    + `<div class="kl-cols" aria-hidden="true"><span>KPI</span><span>Against target</span><span>Average</span><span>Status</span></div>`;
+  for (const c of CONFIG.categories) {
+    const rs = rows.filter((r) => r.x.category === c.id);
+    if (!rs.length) continue;
+    h += `<p class="kl-group" id="kl-${c.id}">${esc(c.label)}</p><ul class="kl-list" aria-labelledby="kl-${c.id}">` + rs.map(({ x, q, st }) =>
+      `<li><a class="kl-row" data-k="row-${x.id}" href="${href('team', { kpi: x.id })}"${x.id === k.id ? ' aria-current="true"' : ''}><span class="kl-name">${esc(x.name)}${x.target != null ? `<small>Target ${esc(tgt(x))}</small>` : ''}</span>${meter(x, q.cur)}<b>${esc(fmt(x, q.cur))}</b>${chip(st)}</a></li>`).join('') + `</ul>`;
+  }
+  h += `</section>`;
+  const vals = SERIES[t.id][k.id], s = summary(k, vals, n), pair = kpiOf(k.pairedWith);
+  h += `<section class="cs-chartcard" id="kpi-detail" tabindex="-1" aria-labelledby="kpi-detail-h"><header><h2 id="kpi-detail-h">${esc(k.name)}<span>sprint by sprint</span></h2><b>${esc(fmt(k, s.cur))}<small>average</small></b></header><p class="cs-def">${esc(k.definition)}</p>`
+    + meter(k, s.cur, true)
+    + slot((w) => columnsSvg(w, { kpi: k, pers: ps, link: (i) => sprintHref(ps[i].n, t.id), vals: lastN(vals, n), color: '#14297a', warn: true, label: `${k.name}, ${t.name}, sprint by sprint`, height: 250 }))
+    + `<ul class="cs-key">${KEY.box('#14297a', 'One sprint')}${keyTarget}${keyWarn(k, lastN(vals, n), true)}${keyTrend}</ul><p class="cs-hint">Click a bar to open that sprint’s board.</p>`
+    + `<p class="cs-foot">${chip(statusOf(k, s.cur))}${deltaHtml(k, s, n)}</p>`
+    + numbers(k, ps, [{ name: t.name, vals: lastN(vals, n) }], (p) => sprintHref(p.n, t.id));
+  // the KPI that balances this one, on the same sprints: speed is never read without quality, and the other way round
+  if (pair) {
+    const pv = SERIES[t.id][pair.id], pq = summary(pair, pv, n);
+    h += `<div class="cs-pair"><p class="cs-pair-h"><small>Read alongside</small><a data-k="pair" href="${href('team', { kpi: pair.id })}">${esc(pair.name)}</a><b>${esc(fmt(pair, pq.cur))}</b>${chip(statusOf(pair, pq.cur))}</p>`
+      + slot((w) => columnsSvg(w, { kpi: pair, pers: ps, link: (i) => sprintHref(ps[i].n, t.id), vals: lastN(pv, n), color: '#566070', warn: true, label: `${pair.name}, ${t.name}, sprint by sprint`, height: 158 }))
+      + `<ul class="cs-key">${KEY.box('#566070', 'One sprint')}${keyTarget}${keyWarn(pair, lastN(pv, n), true)}${keyTrend}</ul></div>`;
+  }
+  h += `<p class="cs-foot cs-more"><a href="${href('kpi', { kpi: k.id })}">Compare every team on ${esc(k.name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()))} →</a></p></section></div>`;
+  // every KPI as a small chart, so the whole team reads at once: each line against its own target
+  h += `<section class="cs-chartcard"><header><h2>Every KPI, sprint by sprint<span>${spanName(n)}</span></h2></header><div class="mini-grid">`
+    + rows.map(({ x, v, q, st }) => `<a class="mini" data-k="mini-${x.id}" href="${href('team', { kpi: x.id })}"${x.id === k.id ? ' aria-current="true"' : ''}>`
+      + `<span class="mini-cat">${esc((CONFIG.categories.find((c) => c.id === x.category) || {}).label || '')}</span><span class="mini-name">${esc(x.name)}</span>`
+      + `<span class="mini-val"><b>${esc(fmt(x, q.cur))}</b>${chip(st)}</span>${x.target != null ? `<span class="mini-tgt">Target ${esc(tgt(x))}</span>` : ''}`
+      + slot((w) => miniSvg(w + 16, { kpi: x, pers: ps, vals: lastN(v, n) })) + `</a>`).join('')
+    + `</div><ul class="cs-key">${KEY.line('#14297a', '', 'This team')}${keyTarget}</ul></section>`;
+  return h;
+}
+
+/* ---------------------------------------------------------------- KPIs: one KPI across every team */
+function viewKpi() {
+  const n = state.range, ps = pers(), k = kpiOf(state.kpi), sec = state.scope === 'all' ? null : sectionOf(state.scope), teams = sec ? teamsOf(sec) : ALL_TEAMS, all = together(k, teams), s = summary(k, all, n), pair = kpiOf(k.pairedWith);
+  const cat = CONFIG.categories.find((c) => c.id === k.category), shown = lastN(all, n), last = ps[ps.length - 1];
+  const groups = CONFIG.categories.map((c) => ({ label: c.label, options: KPIS.filter((x) => x.category === c.id).map((x) => ({ text: x.name, href: href('kpi', { kpi: x.id }), on: x.id === k.id })) })).filter((g) => g.options.length);
+  TITLE = `${k.name}${sec ? ` · ${sec.name}` : ''}`;
+  let h = head(picker('kpi', 'KPI', k.name, groups), `${sec ? `${esc(sec.name)} only (<a href="${href('kpi', { scope: 'all' })}">show all teams</a>) · ` : ''}${esc(k.definition)} · ${spanWords()}`);
+  h += `<div class="cs-tiles" style="--n:3">${tile(k, all, { hero: true, label: `Average of ${nTeams(teams.length)}` })}`
+    + `<div class="cs-tile"><span class="lab">Latest sprint</span><div class="cs-tile-row"><b>${bare(k, s.latest)}<u>${unitWord(k)}</u></b></div><span class="kn">${last.label} · ${last.dates}</span><span class="meta">${chip(statusOf(k, s.latest))}</span></div>`
+    + `<div class="cs-tile"><span class="lab">Target</span><div class="cs-tile-row"><b>${trim0(bare(k, k.target))}<u>${unitWord(k)}</u></b></div><span class="kn">${k.direction === 'higher' ? 'Higher is better' : 'Lower is better'} · Off target ${k.direction === 'higher' ? 'below' : 'above'} ${esc(trim0(fmt(k, k.warn)))}</span></div></div>`;
+  h += `<div class="cs-grid"><section class="cs-chartcard"><header><h2>Sprint by sprint<span>average of ${nTeams(teams.length)}</span></h2><b>${esc(fmt(k, s.cur))}<small>average</small></b></header>`
+    + slot((w) => lineSvg(w, { kpi: k, pers: ps, link: (i) => sprintHref(ps[i].n, null), series: [{ name: 'Average', color: '#14297a', vals: shown }], label: `${k.name}, average of ${nTeams(teams.length)}, sprint by sprint`, height: 250 }))
+    + `<ul class="cs-key">${KEY.line('#14297a', '', 'Average')}${keyTarget}${keyTrend}</ul>`
+    + `<p class="cs-foot">${chip(statusOf(k, s.cur))}${n >= 6 ? trendWords(k, shown) : ''}</p>` + numbers(k, ps, [{ name: 'Average', vals: shown }], (p) => sprintHref(p.n, null)) + `</section>`;
+  h += `<section class="cs-chartcard"><header><h2>By team<span>average, ${spanName(n).replace('the ', '')}</span></h2><b>${esc(tgt(k))}<small>target</small></b></header>`
+    + barsHtml(k, teams.map((t) => ({ label: t.name, sub: (sectionOfTeam(t.id) || {}).name, value: summary(k, SERIES[t.id][k.id], n).cur, color: t.color, href: href('team', { team: t.id }) })))
+    + `<p class="cs-foot"><span class="tgk" aria-hidden="true"></span>Target</p></section></div>`;
+  // each team against its own history, a sprint beside the next (at most the last 6, so the columns stay readable)
+  const m = Math.min(n, 6), bp = lastN(periods, m);
+  h += `<section class="cs-chartcard"><header><h2>Each team, sprint by sprint<span>the last ${m} sprints</span></h2><b>${esc(tgt(k))}<small>target</small></b></header>`
+    + slot((w) => groupedSvg(w, { kpi: k, blockLink: (bi) => sprintHref(bp[bi].n, null), colLink: (bi, ci) => sprintHref(bp[bi].n, teams[ci].id), label: `${k.name} by team, the last ${m} sprints`, blocks: bp.map((p, i) => ({ label: p.label, short: p.short, dates: p.dates, cols: teams.map((t) => ({ name: t.name, short: t.short, color: t.color, value: lastN(SERIES[t.id][k.id], m)[i] })) })) }))
+    + `<ul class="cs-key">${teams.map((t) => KEY.box(t.color, `${t.short[0]} · ${t.name}`)).join('')}${keyTarget}</ul>`
+    + numbers(k, bp, teams.map((t) => ({ name: t.name, vals: lastN(SERIES[t.id][k.id], m) })), (p) => sprintHref(p.n, null), 'Sprint', (p, ri) => sprintHref(p.n, teams[ri].id)) + `</section>`;
+  // lead time and cycle time together: what is left over is the time work waits before anyone starts it
+  if ((k.id === 'lead-time' || k.id === 'cycle-time') && kpiOf('lead-time') && kpiOf('cycle-time')) {
+    const lt = lastN(together(kpiOf('lead-time'), teams), n), ct = lastN(together(kpiOf('cycle-time'), teams), n);
+    const wait = lt.map((v, i) => round(Math.max(0, round(v, 1) - round(ct[i], 1)), 1)), wk = { unit: 'days', decimals: 1, direction: 'lower', target: null, warn: null, name: 'Waiting time' };
+    h += `<section class="cs-chartcard"><header><h2>Waiting before work starts<span>lead time minus cycle time</span></h2><b>${esc(fmt(wk, round(mean(wait), 1)))}<small>average</small></b></header>`
+      + `<p class="cs-def">How long a change sits in the backlog before anyone starts it. If this grows, the teams are overloaded or priorities keep shifting.</p>`
+      + slot((w) => columnsSvg(w, { kpi: wk, pers: ps, link: (i) => sprintHref(ps[i].n, null), vals: wait, color: '#566070', label: 'Waiting time before work starts, sprint by sprint', tipNote: 'Lead time minus cycle time' }))
+      + `<ul class="cs-key">${KEY.box('#566070', 'One sprint')}${keyTrend}</ul>`
+      + numbers(wk, ps, [{ name: 'Lead time', vals: lt }, { name: 'Cycle time', vals: ct }, { name: 'Waiting', vals: wait }], (p) => sprintHref(p.n, null)) + `</section>`;
+  }
+  h += `<section class="cs-chartcard"><header><h2>About this KPI<span>${esc(cat.label)}</span></h2></header><dl class="cs-entry">`
+    + `<dt>What it answers</dt><dd>${esc(k.question)}</dd><dt>How it is calculated</dt><dd>${esc(k.formula)}</dd><dt>Data source</dt><dd>${esc(k.dataSource)}</dd>`
+    + `<dt>Target</dt><dd>${esc(tgt(k))}. ${esc(k.benchmark)}</dd>`
+    + (pair ? `<dt>Read alongside</dt><dd><a href="${href('kpi', { kpi: pair.id })}">${esc(pair.name)}</a>, so one number is never improved at the cost of the other.</dd>` : '') + `</dl>`
+    + `<p class="cs-foot cs-more"><a href="${href('guide')}">All KPI definitions →</a></p></section>`;
+  return h;
+}
+
+
+/* ---------------------------------------------------------------- Sprint: one team's sprint, or one sprint for every team */
+const TYPES = {
+  story: { word: 'Story', svg: '<rect x="1" y="1" width="12" height="12" rx="3" fill="#14297a"/><path d="M5 3.8h4v6.4L7 8.8 5 10.2Z" fill="#fff"/>' },
+  bug: { word: 'Bug', svg: '<circle cx="7" cy="7" r="6" fill="#a8321f"/><circle cx="7" cy="7" r="2.3" fill="#fff"/>' },
+  task: { word: 'Task', svg: '<rect x="1" y="1" width="12" height="12" rx="3" fill="#566070"/><path d="M4.2 7.2 6.2 9.2 9.8 5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' },
+};
+const typeIcon = (type) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${TYPES[type].svg}</svg>`;
+const COLUMNS = [['todo', 'To do'], ['doing', 'In progress'], ['review', 'In review'], ['done', 'Done']];
+const sumPts = (ts) => ts.reduce((a, x) => a + (x.points || 0), 0);
+const ptsW = (v, long) => `${v} ${long ? (v === 1 ? 'point' : 'points') : v === 1 ? 'pt' : 'pts'}`;
+// a ticket on the board. Finished tickets are one compact line; work still open gets a full card.
+function ticketHtml(x, n) {
+  const recK = kpiOf('recovery-time'), ist = x.incident != null ? (recK ? statusOf(recK, x.incident) : ST.off) : null;
+  const flags = (x.born && x.born < n ? `<span class="tk-from">From Sprint ${x.born}</span>` : '')
+    + (x.blocked ? `<span class="tk-flag">${badge(ST.off, 12)}Blocked: ${esc(x.blocked)}</span>` : '')
+    + (ist ? `<span class="tk-flag tk-${ist.key}">${badge(ist, 12)}Fixed in ${x.incident} hrs<span class="sr">, ${ist.word.toLowerCase()} for recovery time</span></span>` : '');
+  const pts = `<span class="tk-pts">${x.points ? ptsW(x.points) : 'Unplanned'}</span>`;
+  if (x.col === 'done') return `<li class="tk tk-c"><p class="tk-line">${typeIcon(x.type)}<span class="sr">${TYPES[x.type].word} </span><b class="tk-id">${x.id}</b><span class="tk-title">${esc(x.title)}</span></p><p class="tk-foot">${flags}${x.cycle != null ? `<span>${x.cycle} days</span>` : ''}${pts}</p></li>`;
+  return `<li class="tk${x.blocked ? ' tk-blocked' : ''}"><p class="tk-top">${typeIcon(x.type)}<span>${TYPES[x.type].word}</span><span class="tk-id">${x.id}</span></p><p class="tk-title">${esc(x.title)}</p><p class="tk-foot">${flags}${pts}</p></li>`;
+}
+const noteHtml = (note, lead = '', link = '') => `<section class="note${note.tone === 'good' ? ' good' : ''}"><b>${noteMark(note.tone)}${lead}${esc(note.title)}</b><p>${esc(note.text)}</p>${link}</section>`;
+// earlier and later sprints, beside the title
+function stepper(teamId) {
+  const i = periods.findIndex((p) => p.n === state.sprint), a = periods[i - 1], b = periods[i + 1];
+  return `<div class="seg" role="group" aria-label="Other sprints">${a ? `<a data-k="prev" href="${sprintHref(a.n, teamId)}">← ${a.label}</a>` : ''}${b ? `<a data-k="next" href="${sprintHref(b.n, teamId)}">${b.label} →</a>` : ''}</div>`;
+}
+const sprintPicks = (teamId) => [{ options: periods.map((q) => { const nt = teamId ? (NOTES[teamId] || {})[q.n] : null; return { text: q.label, sub: `${q.dates}${nt ? ` · ${nt.title}` : ''}`, href: sprintHref(q.n, teamId), on: q.n === state.sprint }; }) }];
+const yearOf = (p) => p.end.getFullYear();
+// a sprint's ten working days
+function workDays(p) { const out = [], d = new Date(p.start); while (out.length < 10) { const w = d.getDay(); if (w > 0 && w < 6) out.push(d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })); d.setDate(d.getDate() + 1); } return out; }
+// one bar, cut into parts, with a list under it that names each part and its points
+// the bar is decoration for the list under it, which names every part and its points
+const stack = (rows, tot) => `<div class="stack" aria-hidden="true">${rows.filter(([, , v]) => v).map(([, c, v]) => `<i style="width:${((v / (tot || 1)) * 100).toFixed(2)}%;background:${c}"></i>`).join('')}</div>`
+  + `<ul class="stack-key">${rows.map(([l, c, v]) => `<li><i style="background:${c}"></i><span>${esc(l)}</span><b>${ptsW(v)}</b></li>`).join('')}</ul>`;
+// a KPI's 12 sprints as small bars, this sprint dark, the target dashed
+function stripSvg(kpi, vals, at) {
+  const xs = vals.filter((v) => v != null), W = 120, H = 30, hi = Math.max(...xs, kpi.target || 0) * 1.12 || 1, bw = W / vals.length;
+  let s = `<svg class="sk-strip" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+  vals.forEach((v, j) => { if (v == null) return; const h = Math.max(1, (v / hi) * H); s += `<rect x="${px(j * bw + bw * 0.14)}" y="${px(H - h)}" width="${px(bw * 0.72)}" height="${px(h)}" fill="${j === at ? '#14297a' : '#958e80'}"/>`; });
+  if (kpi.target != null) { const ty = px(H - (kpi.target / hi) * H); s += `<line x1="0" x2="${W}" y1="${ty}" y2="${ty}" stroke="#8a6410" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`; }
+  return s + `</svg>`;
+}
+
+function viewSprintTeam() {
+  const t = teamOf(state.sprintTeam), P = PROJECTS[t.id], n = state.sprint, i = periods.findIndex((p) => p.n === n), p = periods[i], S = sprintOf(t.id, n);
+  const last = i === periods.length - 1, cm = kpiOf('sprint-completion'), cv = SERIES[t.id][cm.id][i];
+  TITLE = `${p.label} · ${t.name}`;
+  let h = head(picker('sprint', `${t.name} sprint`, p.label, sprintPicks(t.id)),
+    `<a href="${href('team', { team: t.id })}">${esc(t.name)}</a> · Project <a href="${projectHref(t.id)}">${esc(P.name)}</a> · ${p.dates}, ${yearOf(p)} · Sprint ${n} of ${periods.length}`, stepper(t.id));
+  const done = S.tickets.filter((x) => x.col === 'done'), work = done.filter((x) => x.incident == null), fixes = done.length - work.length;
+  const open = S.tickets.filter((x) => x.col !== 'done'), blocked = open.filter((x) => x.blocked).length;
+  const plural = { story: ['story', 'stories'], bug: ['bug', 'bugs'], task: ['task', 'tasks'] };
+  const kinds = ['story', 'bug', 'task'].map((ty) => [ty, work.filter((x) => x.type === ty).length]).filter(([, c]) => c).map(([ty, c]) => `${c} ${plural[ty][c === 1 ? 0 : 1]}`);
+  h += `<div class="cs-tiles" style="--n:4"><div class="cs-tile hero"><span class="lab">Sprint goal</span><span class="sg">${esc(S.goal)}</span>${S.milestone ? `<span class="kn">Milestone: ${esc(S.milestone)}</span>` : ''}</div>`
+    + `<div class="cs-tile"><span class="lab">${esc(cm.name)}</span><div class="cs-tile-row"><b>${cv}<u>%</u></b></div><span class="kn">${S.done} of ${ptsW(S.committed, true)} finished</span><span class="meta">${chip(statusOf(cm, cv))}</span></div>`
+    + `<div class="cs-tile"><span class="lab">Tickets done</span><div class="cs-tile-row"><b>${work.length}<u>of ${work.length + open.length}</u></b></div><span class="kn">${kinds.join(', ')}${fixes ? ` · plus ${fixes} unplanned fix` : ''}</span></div>`
+    + `<div class="cs-tile"><span class="lab">${last ? 'Not finished' : 'Carried to the next sprint'}</span><div class="cs-tile-row"><b>${open.length}<u>${open.length === 1 ? 'ticket' : 'tickets'}</u></b></div><span class="kn">${ptsW(S.committed - S.done, true)}${blocked ? ` · ${blocked} blocked` : ''}</span></div></div>`;
+  const note = (NOTES[t.id] || {})[n];
+  if (note) h += noteHtml(note);
+  // the burndown: points left at the end of each working day, against a straight line to zero
+  const wd = workDays(p), ideal = [], rem = [], days = [];
+  for (let d = 0; d <= 10; d++) {
+    ideal.push(round(S.committed * (1 - d / 10), 1));
+    rem.push(S.committed - sumPts(done.filter((x) => x.day <= d)));
+    days.push({ label: d ? `Day ${d}` : 'Start', short: d ? `D${d}` : 'Start', dates: d ? wd[d - 1] : `before ${wd[0]}` });
+  }
+  const segs = [['done', 'Done', '#14297a'], ['review', 'In review', '#5b74c9'], ['doing', 'In progress', '#b07d0a'], ['todo', 'To do', '#8c8577']].map(([c, l, col]) => [l, col, sumPts(S.tickets.filter((x) => x.col === c))]);
+  const mix = [['story', 'Stories', '#14297a'], ['bug', 'Bugs', '#a8321f'], ['task', 'Tasks', '#566070']].map(([ty, l, col]) => [l, col, sumPts(done.filter((x) => x.type === ty))]);
+  h += `<div class="cs-grid"><section class="cs-chartcard"><header><h2>Burndown<span>points left at the end of each working day</span></h2><b>${S.committed - S.done}<small>points left</small></b></header>`
+    + slot((w) => lineSvg(w, { kpi: PTS, pers: days, zero: true, series: [{ name: 'Ideal', color: '#8c8577', dash: '6 4', vals: ideal }, { name: 'Points left', short: 'Left', color: '#14297a', vals: rem }], label: `${t.name}, ${p.label} burndown`, height: 230 }))
+    + `<ul class="cs-key">${KEY.line('#14297a', '', 'Points left')}${KEY.line('#8c8577', '6 4', 'Ideal, a straight line to zero')}</ul>`
+    + `<p class="cs-hint">${note && note.tone === 'bad' && note.blocked ? 'The flat stretch in the middle is the bottleneck in the note above.' : 'A line above the ideal means work is finishing late in the sprint.'}</p>`
+    + numbers(PTS, days, [{ name: 'Ideal', vals: ideal }, { name: 'Points left', vals: rem }], null, 'Day') + `</section>`
+    + `<section class="cs-chartcard"><header><h2>Where the points went<span>${p.label}</span></h2></header>`
+    + `<p class="sub-h">Committed points, by where they ended</p>${stack(segs, S.committed)}`
+    + `<p class="sub-h">Finished points, by kind of work</p>${stack(mix, S.done)}</section></div>`;
+  h += `<section class="cs-chartcard"><header><h2>Board<span>where every ticket stood at the end of ${p.label}</span></h2><b>${S.tickets.length}<small>tickets</small></b></header><div class="board">`
+    + COLUMNS.map(([c, label]) => { const ts = S.tickets.filter((x) => x.col === c); return `<div class="col" role="group" aria-labelledby="col-${c}"><h3 id="col-${c}"><span>${label}</span><span>${ts.length} · ${ptsW(sumPts(ts))}</span></h3>${ts.length ? `<ul class="col-list">${ts.map((x) => ticketHtml(x, n)).join('')}</ul>` : '<p class="col-empty">Nothing here</p>'}</div>`; }).join('')
+    + `</div><ul class="cs-key">${Object.keys(TYPES).map((ty) => `<li>${typeIcon(ty)}${TYPES[ty].word}</li>`).join('')}</ul></section>`;
+  // every finished ticket's days in progress: the middle one is the sprint's cycle time
+  const ctk = kpiOf('cycle-time'), slowest = done.filter((x) => x.cycle != null).sort((a, b) => b.cycle - a.cycle);
+  if (ctk && slowest.length) h += `<section class="cs-chartcard"><header><h2>Cycle time, ticket by ticket<span>finished tickets, slowest first</span></h2><b>${esc(fmt(ctk, SERIES[t.id][ctk.id][i]))}<small>median</small></b></header>`
+    + barsHtml(ctk, slowest.map((x) => ({ label: x.id, sub: x.title, value: x.cycle, color: '#14297a' })))
+    + `<p class="cs-foot"><span class="tgk" aria-hidden="true"></span>Target ${esc(tgt(ctk))}. The middle ticket in this list is the sprint’s cycle time.</p></section>`;
+  h += `<section class="cs-chartcard"><header><h2>KPIs this sprint<span>dark bar: ${p.label} · grey: the other sprints · dashed line: target</span></h2></header><div class="sk-grid">`
+    + KPIS.map((k) => {
+      const vs = SERIES[t.id][k.id], v = vs[i], pv = i ? vs[i - 1] : null, d = pv == null ? null : round(v - pv, k.decimals), good = d != null && (k.direction === 'higher' ? d > 0 : d < 0);
+      const change = d == null ? '' : `<span class="sk-delta${d ? (good ? ' good' : ' bad') : ''}">${d ? `${d > 0 ? '▲' : '▼'} ${fmtDelta(k, d)} ${good ? 'better' : 'worse'} than` : 'No change from'} ${periods[i - 1].label}</span>`;
+      return `<a class="sk" href="${href('team', { team: t.id, kpi: k.id })}"><span class="sk-name">${esc(k.name)}</span><span class="sk-val"><b>${esc(fmt(k, v))}</b>${chip(statusOf(k, v))}</span>${stripSvg(k, vs, i)}${k.target != null ? `<span class="sk-tgt">Target ${esc(tgt(k))}</span>` : ''}${change}</a>`;
+    }).join('')
+    + `</div><p class="cs-foot cs-more"><a href="${sprintHref(n, null, { scope: 'all' })}">${p.label} for every team →</a><a href="${projectHref(t.id)}">The whole project →</a></p></section>`;
+  return h;
+}
+
+function viewSprintAll() {
+  const n = state.sprint, i = periods.findIndex((p) => p.n === n), p = periods[i], sec = state.scope === 'all' ? null : sectionOf(state.scope);
+  const secs = sec ? [sec] : CONFIG.sections, teams = sec ? teamsOf(sec) : ALL_TEAMS, shown = state.show.map(kpiOf);
+  TITLE = `${p.label} · ${sec ? sec.name : 'All teams'}`;
+  let h = head(picker('sprint', sec ? `${sec.name} sprint` : 'Sprint for every team', p.label, sprintPicks(null)),
+    `${sec ? `${esc(sec.name)} · ` : 'Every team · '}${nTeams(teams.length)} · ${p.dates}, ${yearOf(p)} · Sprint ${n} of ${periods.length}`, stepper(null));
+  h += `<section class="cs-chartcard"><header><h2>Every team in ${p.label}<span>the Overview’s KPIs; click a team to open its board</span></h2></header><div class="cs-scroll"><table class="ov-table"><thead><tr><th scope="col">Team</th>`
+    + shown.map((k) => `<th scope="col">${esc(k.name)}${k.target != null ? `<span class="th-tgt">Target ${esc(tgt(k))}</span>` : ''}</th>`).join('') + `</tr></thead>`;
+  for (const s2 of secs) {
+    h += `<tbody>${sec ? '' : `<tr class="sec"><th scope="rowgroup" colspan="${shown.length + 1}">${esc(s2.name)}</th></tr>`}`;
+    for (const t of teamsOf(s2)) {
+      h += `<tr><th scope="row"><a href="${sprintHref(n, t.id)}">${esc(t.name)}<span class="sr">, ${p.label} board</span></a><small><a href="${projectHref(t.id)}">${esc(PROJECTS[t.id].name)}</a></small></th>`
+        + shown.map((k) => { const v = SERIES[t.id][k.id][i]; return `<td class="num" data-label="${esc(k.name)}"><span class="cell"><b>${esc(fmt(k, v))}${mark(statusOf(k, v))}</b></span></td>`; }).join('') + `</tr>`;
+    }
+    h += `</tbody>`;
+  }
+  h += `</table></div></section>`;
+  for (const t of teams) { const note = (NOTES[t.id] || {})[n]; if (note) h += noteHtml(note, `${esc(t.name)}: `, `<a href="${sprintHref(n, t.id)}">Open ${esc(t.name)}’s board →</a>`); }
+  return h;
+}
+const viewSprint = () => (state.sprintTeam ? viewSprintTeam() : viewSprintAll());
+
+/* ---------------------------------------------------------------- Project: one team's project, all 12 sprints, and its backlog */
+const projectTabs = (tid, on) => `<div class="seg" role="group" aria-label="Project pages"><a data-k="tab-summary" href="${projectHref(tid)}"${on === 'project' ? ' aria-current="page"' : ''}>Summary</a><a data-k="tab-backlog" href="${backlogHref(tid)}"${on === 'backlog' ? ' aria-current="page"' : ''}>Backlog</a></div>`;
+function viewBacklog() {
+  const t = teamOf(state.team), P = PROJECTS[t.id], items = backlogOf(t.id), eps = epicsOf(t.id), last = periods[periods.length - 1];
+  const picks = [{ options: ALL_TEAMS.map((x) => ({ text: PROJECTS[x.id].name, sub: `${x.name} · ${x.project}`, href: backlogHref(x.id), on: x.id === t.id })) }];
+  TITLE = `Backlog · ${P.name}`;
+  let h = head(picker('project', 'Project', P.name, picks), `Backlog · <a href="${href('team', { team: t.id })}">${esc(t.name)}</a> · ${esc(t.project)} · after ${last.label}, ${last.dates.split(' – ')[1]}, ${yearOf(last)}`, projectTabs(t.id, 'backlog'));
+  const left = items.reduce((a, x) => a + x.points, 0), from = items.filter((x) => x.from), fin = eps.reduce((a, e) => a + e.done, 0), all = eps.reduce((a, e) => a + e.total, 0);
+  h += `<div class="cs-tiles" style="--n:3"><div class="cs-tile hero"><span class="lab">Project done</span><div class="cs-tile-row"><b>${Math.round((fin / (all || 1)) * 100)}<u>%</u></b></div><span class="kn">${fin} of ${all} planned points finished</span></div>`
+    + `<div class="cs-tile"><span class="lab">Left in the backlog</span><div class="cs-tile-row"><b>${items.length}<u>items</u></b></div><span class="kn">${ptsW(left, true)}</span></div>`
+    + `<div class="cs-tile"><span class="lab">Carried from ${last.label}</span><div class="cs-tile-row"><b>${from.length}<u>${from.length === 1 ? 'item' : 'items'}</u></b></div><span class="kn">${ptsW(from.reduce((a, x) => a + x.points, 0), true)}${from.some((x) => x.blocked) ? ` · ${from.filter((x) => x.blocked).length} blocked` : ''}</span></div></div>`;
+  h += `<section class="cs-chartcard"><header><h2>Epics<span>each part of the project: points finished of all points planned</span></h2></header><div class="chart">`
+    + eps.map((e) => { const pc = e.total ? (e.done / e.total) * 100 : 0; return `<div class="bar"><span class="bl">${esc(e.name)}<small>${e.done} of ${ptsW(e.total)}</small></span><span class="bt"><span class="bf" style="width:${Math.max(1.5, pc).toFixed(1)}%;background:#14297a"></span></span><span class="bv">${Math.round(pc)}%</span></div>`; }).join('')
+    + `</div></section>`;
+  h += `<section class="cs-chartcard"><header><h2>Backlog<span>in order: unfinished work from ${last.label} first, then work not started</span></h2><b>${items.length}<small>items</small></b></header><div class="cs-scroll" tabindex="0" role="region" aria-label="Backlog table"><table class="bl-table"><thead><tr><th scope="col">Key</th><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Epic</th><th scope="col">Points</th><th scope="col">Status</th></tr></thead><tbody>`
+    + items.map((x) => `<tr><th scope="row">${x.id}</th><td>${esc(x.title)}${x.blocked ? `<small class="bl-flag">${badge(ST.off, 12)}Blocked: ${esc(x.blocked)}</small>` : ''}</td><td><span class="bl-type">${typeIcon(x.type)}${TYPES[x.type].word}</span></td><td>${esc(x.part[0].toUpperCase() + x.part.slice(1))}</td><td class="num">${x.points}</td><td>${esc(x.status)}${x.from ? `, from <a href="${sprintHref(x.from, t.id)}">Sprint ${x.from}</a>` : ''}</td></tr>`).join('')
+    + `</tbody></table></div></section>`;
+  return h;
+}
+function viewProject() {
+  const t = teamOf(state.team), P = PROJECTS[t.id], sec = sectionOfTeam(t.id), first = periods[0], last = periods[periods.length - 1], cm = kpiOf('sprint-completion');
+  const picks = [{ options: ALL_TEAMS.map((x) => ({ text: PROJECTS[x.id].name, sub: `${x.name} · ${x.project}`, href: projectHref(x.id), on: x.id === t.id })) }];
+  TITLE = `${P.name} · Project`;
+  let h = head(picker('project', 'Project', P.name, picks),
+    `<a href="${href('team', { team: t.id })}">${esc(t.name)}</a> · ${esc(t.project)}${sec ? ` · <a href="${scopeHref(sec)}">${esc(sec.name)}</a>` : ''} · Sprints ${first.n} to ${last.n} · ${first.dates.split(' – ')[0]} – ${last.dates.split(' – ')[1]}, ${yearOf(last)}`, projectTabs(t.id, 'project'));
+  const boards = periods.map((q) => sprintOf(t.id, q.n)), eps = epicsOf(t.id), fin = eps.reduce((a, e) => a + e.done, 0), all = eps.reduce((a, e) => a + e.total, 0);
+  const vals = SERIES[t.id][cm.id], onT = vals.filter((v) => statusOf(cm, v) === ST.ok).length;
+  const tix = boards.reduce((a, b) => a + b.tickets.filter((x) => x.col === 'done' && x.incident == null).length, 0), fixes = boards.reduce((a, b) => a + b.tickets.filter((x) => x.incident != null).length, 0);
+  h += `<div class="cs-tiles" style="--n:4"><div class="cs-tile hero"><span class="lab">Project goal</span><span class="sg sg-sm">${esc(P.goal)}</span></div>`
+    + `<div class="cs-tile"><span class="lab">Project done</span><div class="cs-tile-row"><b>${Math.round((fin / (all || 1)) * 100)}<u>%</u></b></div><span class="kn">${fin} of ${all} planned points finished</span></div>`
+    + `<div class="cs-tile"><span class="lab">Sprints on target</span><div class="cs-tile-row"><b>${onT}<u>of ${periods.length}</u></b></div><span class="kn">for ${esc(cm.name.toLowerCase())}, target ${esc(tgt(cm))}</span></div>`
+    + `<div class="cs-tile"><span class="lab">Tickets done</span><div class="cs-tile-row"><b>${tix}</b></div><span class="kn">over ${periods.length} sprints${fixes ? ` · plus ${fixes} unplanned ${fixes === 1 ? 'fix' : 'fixes'}` : ''}</span></div></div>`;
+  const B = BRIEFS[t.id] || { why: '', who: '', done: [], risks: [] }, li = (xs) => `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  h += `<div class="cs-grid"><section class="cs-chartcard"><header><h2>The project<span>why it exists and what done looks like</span></h2></header><dl class="cs-entry">`
+    + `<dt>Why it exists</dt><dd>${esc(B.why)}</dd><dt>Who it is for</dt><dd>${esc(B.who)}</dd><dt>Done means</dt><dd>${li(B.done)}</dd><dt>Risks</dt><dd>${li(B.risks)}</dd>`
+    + `<dt>Milestones</dt><dd><ul>${Object.entries(P.milestones).map(([k, v]) => `<li><a href="${sprintHref(+k, t.id)}">Sprint ${k}</a>: ${esc(v)}</li>`).join('')}</ul></dd></dl>`
+    + `<p class="cs-foot cs-more"><a href="${backlogHref(t.id)}">The backlog: what is left →</a></p></section>`;
+  const story = Object.entries(NOTES[t.id] || {}).map(([k, v]) => [+k, v]);
+  if (!story.some(([k]) => k === first.n)) story.push([first.n, { tone: 'good', title: 'Kicked off', text: `First sprint goal: ${P.goals[0] || ''}` }]);
+  story.sort((a, b) => a[0] - b[0]);
+  h += `<section class="cs-chartcard"><header><h2>The story so far<span>what happened, sprint by sprint</span></h2></header><ol class="story">`
+    + story.map(([k, v]) => `<li><a href="${sprintHref(k, t.id)}">Sprint ${k}</a><div><b>${noteMark(v.tone, 13)}${esc(v.title)}</b><p>${esc(v.text)}</p></div></li>`).join('')
+    + `</ol></section></div>`;
+  h += `<section class="cs-chartcard"><header><h2>${periods.length} sprints<span>click a sprint to open its board</span></h2></header><ol class="tl">`
+    + periods.map((q, i) => { const S = boards[i], v = vals[i], ms = P.milestones[q.n], nt = (NOTES[t.id] || {})[q.n], st = statusOf(cm, v);
+      return `<li><a href="${sprintHref(q.n, t.id)}"><span class="tl-n">${q.label}</span><span class="tl-d">${q.dates}</span><span class="tl-p"><b>${S.done}</b> of ${S.committed} pts</span><span class="tl-c">${v}%${badge(st, 13)}<span class="sr"> ${st.word}</span></span>${ms ? `<span class="tl-m">Milestone: ${esc(ms)}</span>` : ''}${nt ? `<span class="tl-note${nt.tone === 'good' ? ' good' : ''}">${noteMark(nt.tone, 12)}${esc(nt.title)}</span>` : ''}</a></li>`; }).join('')
+    + `</ol></section>`;
+  // running totals: work planned (each ticket counted once, in the sprint it was added) and work finished
+  let pa = 0, fa = 0;
+  const cum = boards.map((b) => [(pa += b.committed - b.carriedIn), (fa += b.done)]), planned = cum.map((c) => c[0]), finished = cum.map((c) => c[1]);
+  h += `<section class="cs-chartcard"><header><h2>Points over the project<span>running totals, sprint by sprint</span></h2><b>${fa}<small>points finished</small></b></header>`
+    + `<p class="cs-def">The gap between the two lines is planned work that is not finished yet.</p>`
+    + slot((w) => lineSvg(w, { kpi: PTS, pers: periods, zero: true, link: (i) => sprintHref(periods[i].n, t.id), series: [{ name: 'Planned', color: '#8c8577', dash: '6 4', vals: planned }, { name: 'Finished', color: '#14297a', vals: finished }], label: `${P.name}, planned and finished points, running totals`, height: 240 }))
+    + `<ul class="cs-key">${KEY.line('#8c8577', '6 4', 'Planned, running total')}${KEY.line('#14297a', '', 'Finished, running total')}</ul>`
+    + numbers(PTS, periods, [{ name: 'Planned', vals: planned }, { name: 'Finished', vals: finished }], (q) => sprintHref(q.n, t.id))
+    + `<p class="cs-foot cs-more"><a href="${href('team', { team: t.id })}">${esc(t.name)}’s KPIs →</a></p></section>`;
+  return h;
+}
+
+/* ---------------------------------------------------------------- KPI definitions: the reference table, linked from the foot of every page */
+function viewGuide() {
+  TITLE = 'KPI definitions';
+  let h = head(`<h1>KPI definitions</h1>`, `${KPIS.length} KPIs across speed, quality, stability and team health`, false);
+  h += `<section class="cs-chartcard"><div class="cs-scroll"><table class="fw"><thead><tr><th scope="col">KPI</th><th scope="col">Formula</th><th scope="col">Data source</th><th scope="col">Question it answers</th><th scope="col">Target</th><th scope="col">Risk of gaming</th></tr></thead>`;
+  for (const c of CONFIG.categories) {
+    const ks = KPIS.filter((k) => k.category === c.id);
+    if (!ks.length) continue;
+    h += `<tbody><tr class="sec"><th scope="rowgroup" colspan="6">${esc(c.label)}</th></tr>`;
+    for (const k of ks) h += `<tr><th scope="row"><a href="${href('kpi', { kpi: k.id })}">${esc(k.name)}</a><small>${esc(k.definition)}</small></th><td>${esc(k.formula)}</td><td>${esc(k.dataSource)}</td><td>${esc(k.question)}</td><td><b>${esc(tgt(k))}</b><small class="g-warn">Off target ${k.direction === 'higher' ? 'below' : 'above'} ${esc(wrn(k))}</small>${esc(k.benchmark)}</td><td>${esc(k.gamingRisk)}</td></tr>`;
+    h += `</tbody>`;
+  }
+  h += `</table></div></section>`;
+  h += `<section class="cs-chartcard"><header><h2>Status</h2></header><ul class="cs-rej">`
+    + `<li>${chip(ST.ok)} The number meets its target.</li><li>${chip(ST.watch)} The number missed its target but is still inside its warning level (listed under each target above).</li><li>${chip(ST.off)} The number is past its warning level.</li></ul>`
+    + `<p class="cs-def">Each KPI has a target and a warning level, both listed above. A status beside an average is worked out from that average. A status beside a single sprint is that sprint’s own.</p><p class="cs-def">A number for several teams (every team, or one section) is the average of each team’s number. Lead time, cycle time, recovery time and review turnaround are medians within each team. Averages are worked out before rounding, so one can differ by one from an average of the rounded figures in a table.</p></section>`;
+  return h;
+}
+const foot = () => { const p = periods[periods.length - 1]; return `${state.view === 'guide' || state.view === 'backlog' ? '' : statusKey()}<footer class="pg-foot"><span>Sample data for a prototype, not real 402 SWEG figures · Data through ${p.label} · ${p.dates.split(' – ')[1]}, ${p.end.getFullYear()}</span>${state.view === 'guide' ? '' : `<a href="${href('guide')}">KPI definitions</a>`}</footer>`; };
+const RENDER = { overview: viewOverview, team: viewTeam, kpi: viewKpi, guide: viewGuide, sprint: viewSprint, project: viewProject, backlog: viewBacklog };
+const NOTICE = '<p class="notice" role="status">That link pointed to a sprint or a team that does not exist, so this is the closest page.</p>';
+function renderView(hashStr) { state = parse(hashStr); SLOTS = []; TITLE = ''; const body = RENDER[state.view](); return (state.bad ? NOTICE : '') + body + foot(); }
+
+/* ---------------------------------------------------------------- the browser: draw, route, picker, hover */
+function boot() {
+  let pointer = 'mouse';   // the last kind of pointer pressed: a tap on a touch screen is handled differently from a click
+  const app = document.getElementById('app'), nav = document.getElementById('nav'), tip = document.getElementById('tip');
+  const live = document.getElementById('live');
+  let lastKey = null, lastKpi = null, refocus = null, cur = null;
+  // a table laid out as cards on a phone keeps its table roles, so screen readers still read it as a table
+  const keepTable = () => app.querySelectorAll('table.ov-table').forEach((tb) => {
+    tb.setAttribute('role', 'table');
+    tb.querySelectorAll('thead, tbody').forEach((g) => g.setAttribute('role', 'rowgroup'));
+    tb.querySelectorAll('tr').forEach((r) => r.setAttribute('role', 'row'));
+    tb.querySelectorAll('thead th').forEach((c) => c.setAttribute('role', 'columnheader'));
+    tb.querySelectorAll('tbody th').forEach((c) => c.setAttribute('role', 'rowheader'));
+    tb.querySelectorAll('td').forEach((c) => c.setAttribute('role', 'cell'));
+  });
+  // a chart wider than its card scrolls sideways; it starts at the right, on the latest sprint
+  const draw = () => app.querySelectorAll('.cs-slot').forEach((el) => { el.innerHTML = SLOTS[+el.dataset.c](Math.floor(el.clientWidth - 16)); if (el.querySelector('svg.wide')) el.scrollLeft = el.scrollWidth; });
+  function render() {
+    // what had the keyboard's focus before the page is redrawn: a control with a name (data-k), or a link inside the page
+    const act = document.activeElement, inApp = !!act && app.contains(act), wasK = inApp && act.dataset ? act.dataset.k : null;
+    const tables = [...app.querySelectorAll('details.cs-nums')].map((d) => d.open);   // which "View as table" were open
+    const choosing = !!app.querySelector('details.ov-edit[open]');                     // and whether the list of KPIs was
+    app.innerHTML = renderView(location.hash);
+    // a team's sprint board sits under Teams, a sprint for every team under Overview, the backlog under Projects
+    const under = state.view === 'sprint' ? (state.sprintTeam ? 'team' : 'overview') : state.view === 'backlog' ? 'project' : state.view;
+    if (state.bad) history.replaceState(null, '', href(state.view));   // a broken link is replaced by the page it now shows
+    nav.innerHTML = VIEWS.map(([v, t]) => `<a href="${href(v)}"${v === under ? ` aria-current="${v === state.view ? 'page' : 'true'}"` : ''}>${t}</a>`).join('');
+    document.title = `${TITLE || app.querySelector('h1').textContent} · 402 SWEG Software Metrics`;
+    draw();
+    keepTable();
+    tip.hidden = true;
+    // a new page (another tab, or another KPI, team or scope) starts at its top; a redraw of the same page stays put
+    const key = `${state.view}|${state.view === 'kpi' ? state.kpi : state.view === 'team' || state.view === 'project' || state.view === 'backlog' ? state.team : state.view === 'overview' ? state.scope : state.view === 'sprint' ? `${state.sprintTeam || state.scope}:${state.sprint}` : ''}`;
+    if (lastKey && lastKey !== key) window.scrollTo(0, 0);
+    if (lastKey) {
+      // a redraw of the same page keeps its open tables open
+      if (lastKey === key) app.querySelectorAll('details.cs-nums').forEach((d, i) => { if (tables[i]) d.open = true; });
+      if (lastKey === key && choosing) { const d = app.querySelector('details.ov-edit'); if (d) d.open = true; }
+      // focus goes back to the control that was used, so the keyboard never loses its place
+      let to = null;
+      // the sprint steppers and the Summary/Backlog tabs keep the focus on the next page too
+      const keeps = !!wasK && /^(prev|next|tab-)/.test(wasK);
+      if (refocus) to = document.getElementById(`dd-${refocus}`);
+      else if (wasK && (lastKey === key || keeps)) to = app.querySelector(`[data-k="${wasK}"]`) || (keeps ? app.querySelector('[data-k="prev"], [data-k="next"]') : null);
+      if (lastKey !== key) live.textContent = TITLE || app.querySelector('h1').textContent;   // a new page is announced by name
+      if (!to && (lastKey !== key || inApp)) to = app;
+      if (to) to.focus({ preventScroll: true });
+      if (state.view === 'team' && lastKey === key && lastKpi !== state.kpi) {
+        // a KPI was chosen from the list or from the small charts: say so, and if its chart is out of view (under the
+        // list on a narrow screen, or far above the small charts) bring it into view
+        live.textContent = `${kpiOf(state.kpi).name}, ${teamOf(state.team).name}`;
+        const d = document.getElementById('kpi-detail'), r = d.getBoundingClientRect();
+        // From a small chart the big chart must be brought back; from a list row only when none of it is in view (a
+        // narrow screen, where it sits under the list). Beside the list on a wide screen, the row keeps the focus.
+        const fromMini = !!wasK && wasK.startsWith('mini-');
+        if (r.top > window.innerHeight * 0.6 || (fromMini ? r.top < 0 : r.bottom < 160)) { d.scrollIntoView({ block: 'start' }); d.focus({ preventScroll: true }); }   // the focus goes where the view went
+      }
+    }
+    refocus = null; lastKey = key; lastKpi = state.kpi;
+  }
+  window.addEventListener('hashchange', render);
+  // the Overview's list of KPIs: a box adds or removes one, a button sets the first three or all of them
+  function setShow(ids) {
+    const list = showOf(ids);
+    store.set(isDefaultShow(list) ? null : list.join('.'));
+    const to = href('overview', { show: list });
+    if (to === location.hash) render(); else location.hash = to;
+    live.textContent = `Showing ${list.length} of ${KPIS.length} KPIs`;
+  }
+  document.addEventListener('change', (e) => {
+    const id = e.target.dataset ? e.target.dataset.show : null;
+    if (!id) return;
+    setShow(e.target.checked ? [...state.show, id] : state.show.filter((x) => x !== id));
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('[data-show-set]') : null;
+    if (!b || b.getAttribute('aria-disabled') === 'true') return;
+    setShow(b.dataset.showSet === 'all' ? KPIS.map((k) => k.id) : DEFAULT_SHOW);
+  });
+  // "Skip to content" moves the focus; it must not change the address, which would be read as a view
+  document.querySelector('.skip').addEventListener('click', (e) => { e.preventDefault(); app.focus(); app.scrollIntoView(); });
+  let rz, lastW = window.innerWidth;   // only a change of width redraws (a phone's address bar hiding is a resize too)
+  window.addEventListener('resize', () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rz); rz = setTimeout(draw, 120); tip.hidden = true; });
+
+  // the picker: its button opens the list, the arrow keys move through it, Esc closes it
+  const near = (e, sel) => (e.target.closest ? e.target.closest(sel) : null);
+  const openBtn = () => document.querySelector('.dd-btn[aria-expanded="true"]');
+  const optsOf = (dd) => [...dd.querySelectorAll('.dd-opt')];
+  function shut(dd, toButton) { dd.querySelector('.dd-menu').hidden = true; const b = dd.querySelector('.dd-btn'); b.setAttribute('aria-expanded', 'false'); if (toButton) b.focus(); }
+  function open(dd, which) {
+    dd.querySelector('.dd-menu').hidden = false; dd.querySelector('.dd-btn').setAttribute('aria-expanded', 'true');
+    const opts = optsOf(dd), on = opts.findIndex((o) => o.getAttribute('aria-selected') === 'true');
+    opts[which === 'last' ? opts.length - 1 : Math.max(0, on)].focus();
+  }
+  document.addEventListener('click', (e) => {
+    const btn = near(e, '.dd-btn'), opt = near(e, '.dd-opt'), was = openBtn();
+    if (btn) { if (was && was !== btn) shut(was.closest('.dd')); if (was === btn) shut(btn.closest('.dd')); else open(btn.closest('.dd')); return; }
+    if (opt) {
+      const dd = opt.closest('.dd');
+      // the page in view was chosen again, or the link was opened in a new tab or window: this page does not change
+      if (opt.getAttribute('href') === location.hash || e.metaKey || e.ctrlKey || e.shiftKey) { shut(dd, true); return; }
+      refocus = dd.dataset.dd; shut(dd); return;
+    }
+    if (was) shut(was.closest('.dd'));
+  });
+  // a press anywhere else closes it (a press, not a click: some phones send no click for a tap on plain text)
+  document.addEventListener('pointerdown', (e) => { const was = openBtn(); if (was && !near(e, '.dd')) shut(was.closest('.dd')); });
+  document.addEventListener('keydown', (e) => {
+    const was = openBtn();
+    if (e.key === 'Escape') { tip.hidden = true; cur = null; if (was) { e.preventDefault(); shut(was.closest('.dd'), true); } return; }
+    const btn = near(e, '.dd-btn');
+    if (btn && !was && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); open(btn.closest('.dd'), e.key === 'ArrowUp' ? 'last' : ''); return; }
+    if (!was || e.metaKey || e.ctrlKey || e.altKey) return;
+    const dd = was.closest('.dd'), opts = optsOf(dd), i = opts.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(opts.length - 1, i + 1)].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); opts[Math.max(0, i - 1)].focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); opts[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1].focus(); }
+    else if (e.key === 'Tab') shut(dd, true);   // back to the button, and Tab carries on from there
+    else if (e.key === ' ' && i >= 0) { e.preventDefault(); opts[i].click(); }
+    else if (e.key.length === 1 && /\S/.test(e.key)) {
+      // typing a letter jumps to the next option that starts with it, or failing that has a word that does ("a" finds Team Alpha)
+      const c = e.key.toLowerCase(), name = (o) => o.querySelector('.dd-t').firstChild.textContent.trim().toLowerCase(), order = [...opts.slice(i + 1), ...opts.slice(0, i + 1)];
+      const hit = order.find((o) => name(o).startsWith(c)) || order.find((o) => name(o).split(/\s+/).some((w) => w.startsWith(c)));
+      if (hit) hit.focus();
+    }
+  });
+
+  // the box beside a point: its sprint, its number, a quiet line under it
+  function show(el) {
+    const d = JSON.parse(el.dataset.tip);
+    tip.innerHTML = `<div class="cs-tip-head"><b>${esc(d.h)}</b>${d.v ? `<span>${esc(d.v)}</span>` : ''}</div>`
+      + (d.rows || []).map((r) => `<div class="cs-tip-row"><i style="background:${esc(r[0])}"></i><span>${esc(r[1])}</span><em>${esc(r[2])}</em></div>`).join('')
+      + (d.n ? `<div class="cs-tip-note">${esc(d.n)}</div>` : '') + (d.go ? `<div class="cs-tip-go">${esc(d.go)} →</div>` : '');
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = r.right + 8; if (x + tw > window.innerWidth - 8) x = r.left - tw - 8; if (x < 8) x = 8;
+    tip.style.left = `${x}px`; tip.style.top = `${Math.max(8, Math.min(r.top + 14, window.innerHeight - th - 8))}px`;
+  }
+  const over = (e) => { if (e.type === 'mouseover' && pointer === 'touch') return; const el = near(e, '[data-tip]'); if (el === cur) return; cur = el; if (el) show(el); else tip.hidden = true; };
+  document.addEventListener('mouseover', over);
+  // on a touch screen the first tap on a chart's sprint shows its box, and a second tap opens the sprint
+  document.addEventListener('pointerdown', (e) => { pointer = e.pointerType || 'mouse'; }, true);
+  document.addEventListener('click', (e) => {
+    const a = near(e, 'a.ptl');
+    if (!a || pointer !== 'touch') return;
+    const el = near(e, '[data-tip]') || a.querySelector('[data-tip]');
+    if (el && el !== cur) { e.preventDefault(); cur = el; show(el); }
+  }, true);
+  document.addEventListener('click', over);
+  window.addEventListener('scroll', (e) => { if (e.target.closest && e.target.closest('.dd-menu')) return; tip.hidden = true; cur = null; }, true);
+  render();
+}
+if (typeof document !== 'undefined') boot();
+else module.exports = { CONFIG, KPIS, SERIES, periods, renderView, getSlots: () => SLOTS, together, kpiOf, ALL_TEAMS, summary, sprintOf };
+</script>
+</body>
+</html>
